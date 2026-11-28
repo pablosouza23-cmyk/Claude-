@@ -24,6 +24,7 @@ const LOCAL = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/catalog.json'), '
 const I = (n) => ICONS[n] || '';
 
 const WP_URL = (process.env.WP_URL || '').replace(/\/$/, '');
+const ARTIFACT = process.env.ARTIFACT === '1';
 const SITE_URL = (process.env.URL || 'https://biniiphones.netlify.app').replace(/\/$/, '');
 const CFG = {
   wpUrl: WP_URL,
@@ -166,7 +167,7 @@ function page({ path: p, title, desc, body, bodyClass = '', jsonld = [], current
   const ld = jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('');
   const three = with3d ? `<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script src="/assets/js/binii-3d.js?v=${VERSION}" defer></script>
-<script>window.__binii3=true;</script><script type="module">import('/assets/js/phone-three.js?v=${VERSION}').catch(function(){window.dispatchEvent(new Event('binii-three-failed'))});</script>` : '';
+<script>window.__binii3=true;</script><script type="module">import('${ARTIFACT ? relBase(p) : '/'}assets/js/phone-three.js?v=${VERSION}').catch(function(){window.dispatchEvent(new Event('binii-three-failed'))});</script>` : '';
   const html = `<!doctype html>
 <html lang="pt-BR" class="no-js">
 <head>
@@ -184,7 +185,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Montserrat:wght@500;600;700;800&display=swap">
 <link rel="stylesheet" href="/assets/css/site.css?v=${VERSION}">
-<script>window.BINII=${JSON.stringify(CFG)};</script>
+<script>window.BINII=${JSON.stringify(Object.assign({}, CFG, ARTIFACT ? { base: relBase(p), artifact: true } : {}))};</script>
 ${three}
 <script src="/assets/js/card.js?v=${VERSION}" defer></script>
 <script src="/assets/js/app.js?v=${VERSION}" defer></script>
@@ -203,8 +204,23 @@ ${overlays()}
 </html>`;
   const file = path.join(OUT, p, p.endsWith('.html') ? '' : 'index.html');
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, html);
+  fs.writeFileSync(file, ARTIFACT ? relativize(html, relBase(p)) : html);
   if (!noindex) SITEMAP.push(p);
+}
+
+/* Caminhos relativos (versão artefato: cada página é um arquivo, sem servidor) */
+function relBase(p) {
+  const depth = p.endsWith('.html') ? p.split('/').length - 2 : p.split('/').filter(Boolean).length;
+  return depth ? '../'.repeat(depth) : './';
+}
+function relUrl(u, base) {
+  const m = u.match(/^([^?#]*)(.*)$/);
+  let pth = m[1].slice(1);
+  if (pth === '' || pth.endsWith('/')) pth += 'index.html';
+  return base + pth + m[2];
+}
+function relativize(html, base) {
+  return html.replace(/(href|src|data-full|action)="(\/(?!\/)[^"]*)"/g, (all, attr, u) => `${attr}="${relUrl(u, base)}"`);
 }
 
 /* ---------------- Blocos ---------------- */

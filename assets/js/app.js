@@ -15,6 +15,7 @@
   var money = function (v) { return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(+v || 0); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   root.classList.remove('no-js');
+  var R = function (u) { return window.BiniiRel ? window.BiniiRel(u) : u; };
 
   /* ---------- Tela de carregamento (só na primeira visita da sessão) ---------- */
   var seen = false; try { seen = sessionStorage.getItem('binii_seen') === '1'; sessionStorage.setItem('binii_seen', '1'); } catch (e) {}
@@ -50,7 +51,7 @@
   var catalogP = null;
   function catalog() {
     if (catalogP) return catalogP;
-    catalogP = fetch('/data/catalog.json').then(function (r) { return r.json(); }).then(function (base) {
+    catalogP = fetch(R('/data/catalog.json')).then(function (r) { return r.json(); }).then(function (base) {
       if (!CFG.wpUrl) return base;
       return live().then(function (lv) { return lv || base; });
     }).catch(function () { return { products: [] }; });
@@ -94,6 +95,7 @@
           return words.every(function (w) { return hay.indexOf(w) > -1; });
         }).slice(0, 7);
         sOut.innerHTML = hits.length ? hits.map(function (p) {
+          p = Object.assign({}, p, { url: R(p.url), images: { main: R(p.images.main) } });
           return '<a href="' + esc(p.url) + '"><img src="' + esc(p.images.main) + '" alt="" loading="lazy"><span>' + esc(p.name) + '<small>' + esc([p.condition ? cap(p.condition) : '', (p.storage || []).join(', ')].filter(Boolean).join(', ')) + '</small></span><span>' + (p.price ? money(p.price) : '') + '</span></a>';
         }).join('') : '<p class="search__hint">Nada encontrado para “' + esc(sIn.value) + '”. Tente o número do modelo, como “16 Pro”.</p>';
       });
@@ -242,7 +244,7 @@
   function saveCart() { store.set('binii_cart', cart); renderCart(); }
   function count() { return cart.reduce(function (a, i) { return a + i.qty; }, 0); }
   function total() { return cart.reduce(function (a, i) { return a + (i.price || 0) * i.qty; }, 0); }
-  function waUrl(msg) { var n = (CFG.whatsapp || '').replace(/\D/g, ''); return n ? 'https://wa.me/' + n + '?text=' + encodeURIComponent(msg) : '/contato/'; }
+  function waUrl(msg) { var n = (CFG.whatsapp || '').replace(/\D/g, ''); return n ? 'https://wa.me/' + n + '?text=' + encodeURIComponent(msg) : R('/contato/'); }
   window.BiniiWa = waUrl;
   function cartMessage() {
     var lines = cart.map(function (i) { return '• ' + i.qty + 'x ' + i.name + (i.opts ? ' (' + i.opts + ')' : '') + (i.price ? ' — ' + money(i.price * i.qty) : ''); });
@@ -256,9 +258,9 @@
   function renderCart() {
     $$('.cart-n').forEach(function (el) { el.textContent = count() ? count() : ''; });
     $$('[data-cart-lines]').forEach(function (box) {
-      if (!cart.length) { box.innerHTML = '<div class="empty" style="margin-top:20px"><strong>Seu carrinho está vazio</strong><span>Escolha um iPhone, um Apple Watch ou um acessório para começar.</span><a class="btn btn--gold btn--sm" href="/loja/">Ver produtos</a></div>'; return; }
+      if (!cart.length) { box.innerHTML = '<div class="empty" style="margin-top:20px"><strong>Seu carrinho está vazio</strong><span>Escolha um iPhone, um Apple Watch ou um acessório para começar.</span><a class="btn btn--gold btn--sm" href="' + esc(R('/loja/')) + '">Ver produtos</a></div>'; return; }
       box.innerHTML = cart.map(function (i, k) {
-        return '<div class="line"><img src="' + esc(i.img) + '" alt=""><div><h3>' + esc(i.name) + '</h3><small>' + esc(i.opts || '') + '</small><small>' + (i.price ? money(i.price) : esc(CFG.askLabel || 'Consultar preço')) + '</small>' +
+        return '<div class="line"><img src="' + esc(R(i.img)) + '" alt=""><div><h3>' + esc(i.name) + '</h3><small>' + esc(i.opts || '') + '</small><small>' + (i.price ? money(i.price) : esc(CFG.askLabel || 'Consultar preço')) + '</small>' +
           '<div class="qty"><button type="button" data-q="' + k + '" data-d="-1" aria-label="Diminuir">−</button><span>' + i.qty + '</span><button type="button" data-q="' + k + '" data-d="1" aria-label="Aumentar">+</button></div></div>' +
           '<div style="text-align:right">' + (i.price ? '<strong>' + money(i.price * i.qty) + '</strong>' : '') + '<br><button class="line__rm" type="button" data-rm="' + k + '">Remover</button></div></div>';
       }).join('');
@@ -291,7 +293,7 @@
         .onfinish = function () { dot.remove(); icon.classList.remove('bump'); void icon.offsetWidth; icon.classList.add('bump'); };
     }
     var t = $('#toast'); if (!t) return;
-    $('img', t).src = item.img || ''; $('[data-toast-name]', t).textContent = item.name;
+    $('img', t).src = R(item.img || ''); $('[data-toast-name]', t).textContent = item.name;
     t.classList.add('is-on'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('is-on'); }, 3800);
   }
   /* Botões "Comprar" dos cards de produtos simples (com preço) */
@@ -347,7 +349,7 @@
         $$('[data-opt="' + k + '"]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.val === sel[k] ? 'true' : 'false'); });
         if (k === 'color' && sel.color) {
           var c = P.colors.find(function (c) { return c.name === sel.color; });
-          if (c && P.images.colors && P.images.colors[c.slug] && mainImg) swap(P.images.colors[c.slug]);
+          if (c && P.images.colors && P.images.colors[c.slug] && mainImg) swap(R(P.images.colors[c.slug]));
           if (c && phone) phone.setColor(c.hex, true);
         }
         refresh();
@@ -483,6 +485,21 @@
     });
     render();
   }
+
+  /* Busca: vai para a loja com o termo */
+  $$('#busca form').forEach(function (f) {
+    f.addEventListener('submit', function (e) { e.preventDefault(); var q = $('input', f).value.trim(); location.href = R('/loja/') + (q ? '?q=' + encodeURIComponent(q) : ''); });
+  });
+  /* Na versão artefato, o formulário de contato segue pelo WhatsApp */
+  if (CFG.artifact) $$('form[name=contato]').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var g = function (n) { var el = f.querySelector('[name=' + n + ']'); return el ? el.value : ''; };
+      var msg = 'Olá! Sou ' + g('nome') + ' (' + g('email') + (g('telefone') ? ', ' + g('telefone') : '') + ').\n' + g('mensagem');
+      var a = D.createElement('a'); a.href = waUrl(msg); a.target = '_blank'; a.rel = 'noopener'; D.body.appendChild(a); a.click(); a.remove();
+      if (!f.nextElementSibling || !f.nextElementSibling.classList.contains('note')) f.insertAdjacentHTML('afterend', '<p class="note">Nesta prévia, a mensagem segue pelo WhatsApp. No site publicado, o formulário envia direto para a loja.</p>');
+    });
+  });
 
   /* Ano no rodapé */
   $$('[data-year]').forEach(function (el) { el.textContent = new Date().getFullYear(); });

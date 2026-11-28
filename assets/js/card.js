@@ -18,10 +18,17 @@
     return h;
   }
 
-  function waUrl(cfg, msg) { var n = String(cfg.whatsapp || '').replace(/\D/g, ''); return n ? 'https://wa.me/' + n + '?text=' + encodeURIComponent(msg) : '/contato/'; }
+  function waUrl(cfg, msg) { var n = String(cfg.whatsapp || '').replace(/\D/g, ''); return n ? 'https://wa.me/' + n + '?text=' + encodeURIComponent(msg) : rel('/contato/', cfg); }
 
+  function rel(u, cfg) {
+    if (!cfg || !cfg.base || typeof u !== 'string' || u.charAt(0) !== '/' || u.charAt(1) === '/') return u;
+    var m = u.match(/^([^?#]*)(.*)$/), pth = m[1].slice(1);
+    if (pth === '' || pth.slice(-1) === '/') pth += 'index.html';
+    return cfg.base + pth + m[2];
+  }
   function card(p, cfg) {
     cfg = cfg || {};
+    if (cfg.base) p = Object.assign({}, p, { url: rel(p.url, cfg), images: Object.assign({}, p.images, { main: rel(p.images.main, cfg), alt: rel(p.images.alt, cfg) }) });
     var range = p.storage && p.storage.length ? (p.storage.length === 1 ? p.storage[0] : p.storage[0] + ' a ' + p.storage[p.storage.length - 1]) : '';
     var sw = (p.colors || []).map(function (c) { return '<i style="background:' + esc(c.hex) + '" title="' + esc(c.name) + '"></i>'; }).join('');
     var pct = p.sale && p.regular && p.price ? Math.round((1 - p.price / p.regular) * 100) : 0;
@@ -49,7 +56,7 @@
       '</div></li>';
   }
 
-  var api = { card: card, priceHTML: priceHTML, money: money, esc: esc, waUrl: waUrl, WA_ICON: WA_ICON };
+  var api = { rel: rel, card: card, priceHTML: priceHTML, money: money, esc: esc, waUrl: waUrl, WA_ICON: WA_ICON };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else { g.BiniiCard = function (p) { return card(p, g.BINII); }; g.BiniiPrice = function (p) { return priceHTML(p, g.BINII); }; }
+  else { g.BiniiCard = function (p) { return card(p, g.BINII); }; g.BiniiPrice = function (p) { return priceHTML(p, g.BINII); }; g.BiniiRel = function (u) { return rel(u, g.BINII); }; }
 })(this);

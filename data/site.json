@@ -1,0 +1,24 @@
+{
+  "storeName": "BiniiPhones",
+  "whatsapp": "",
+  "whatsappGeneral": "Olá! Vim pelo site da BiniiPhones e gostaria de atendimento.",
+  "whatsappProduct": "Olá! Tenho interesse no {produto} disponível na BiniiPhones. Poderia me passar mais informações?",
+  "installments": 12,
+  "interestFree": false,
+  "askLabel": "Consultar preço",
+  "mode3d": "auto",
+  "instagram": { "handle": "@biniiphones", "url": "https://www.instagram.com/biniiphones/", "images": [] },
+  "legal": { "companyName": "", "cnpj": "", "address": "", "email": "", "phone": "", "hours": "", "warranty": "", "shippingNote": "", "returnsDays": 7 },
+  "hero": {
+    "lines": ["Seu próximo", "iPhone começa", "aqui."],
+    "sub": "Descubra uma experiência premium em tecnologia com a BiniiPhones.",
+    "model": "plateau", "color": "#d9dad6", "caption": "iPhone 18 Pro em Prateado"
+  },
+  "spotlight": "iphone-18-pro-max",
+  "why": [
+    { "icon": "chat", "title": "Atendimento direto", "text": "Fale com a equipe pelo WhatsApp antes, durante e depois da compra." },
+    { "icon": "battery", "title": "Seminovos transparentes", "text": "Condição, armazenamento e saúde da bateria informados em cada aparelho." },
+    { "icon": "card", "title": "Pix e cartão", "text": "Pagamento no checkout seguro, com parcelamento quando disponível." },
+    { "icon": "shield", "title": "Compra protegida", "text": "Site com SSL e dados tratados conforme a LGPD." }
+  ]
+}

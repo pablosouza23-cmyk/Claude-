@@ -1,0 +1,10 @@
+# BINII PHONES — configuração da Netlify
+[build]
+  command = "node build.mjs"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# WP_URL e WHATSAPP_NUMBER ficam em
+# Project configuration > Environment variables (não coloque senhas aqui).

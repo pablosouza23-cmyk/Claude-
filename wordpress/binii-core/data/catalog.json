@@ -1,0 +1,1065 @@
+{
+ "categories": [
+  {
+   "slug": "iphones",
+   "name": "iPhones"
+  },
+  {
+   "slug": "iphones-novos",
+   "name": "iPhones novos",
+   "parent": "iphones"
+  },
+  {
+   "slug": "iphones-seminovos",
+   "name": "iPhones seminovos",
+   "parent": "iphones"
+  },
+  {
+   "slug": "apple-watch",
+   "name": "Apple Watch"
+  },
+  {
+   "slug": "airpods",
+   "name": "AirPods"
+  },
+  {
+   "slug": "acessorios",
+   "name": "Acessórios"
+  },
+  {
+   "slug": "outros-smartphones",
+   "name": "Outros smartphones"
+  }
+ ],
+ "products": [
+  {
+   "type": "iphone",
+   "name": "iPhone 18 Pro",
+   "line": "iPhone 18",
+   "layout": "plateau",
+   "storage": [
+    "256 GB",
+    "512 GB",
+    "1 TB",
+    "2 TB"
+   ],
+   "colors": [
+    {
+     "name": "Preto",
+     "hex": "#2b2c2e"
+    },
+    {
+     "name": "Prateado",
+     "hex": "#e3e3e0"
+    },
+    {
+     "name": "Glacial",
+     "hex": "#c9dbe5"
+    },
+    {
+     "name": "Bordô",
+     "hex": "#5c1f2a"
+    }
+   ],
+   "camera_control": true,
+   "specs": [
+    [
+     "Tela",
+     "6,3\" Super Retina XDR com ProMotion"
+    ],
+    [
+     "Chip",
+     "A20 Pro"
+    ],
+    [
+     "Câmeras traseiras",
+     "Sistema Pro Fusion de 48 MP, câmera principal com abertura variável"
+    ],
+    [
+     "Conector",
+     "USB-C"
+    ]
+   ],
+   "slug": "iphone-18-pro"
+  },
+  {
+   "type": "iphone",
+   "name": "iPhone 18 Pro Max",
+   "line": "iPhone 18",
+   "layout": "plateau",
+   "storage": [
+    "256 GB",
+    "512 GB",
+    "1 TB",
+    "2 TB"
+   ],
+   "colors": [
+    {
+     "name": "Preto",
+     "hex": "#2b2c2e"
+    },
+    {
+     "name": "Prateado",
+     "hex": "#e3e3e0"
+    },
+    {
+     "name": "Glacial",
+     "hex": "#c9dbe5"
+    },
+    {
+     "name": "Bordô",
+     "hex": "#5c1f2a"
+    }
+   ],
+   "camera_control": true,
+   "specs": [
+    [
+     "Tela",
+     "6,9\" Super Retina XDR com ProMotion"
+    ],
+    [
+     "Chip",
+     "A20 Pro"
+    ],
+    [
+     "Câmeras traseiras",
+     "Sistema Pro Fusion de 48 MP, câmera principal com abertura variável"
+    ],
+    [
+     "Conector",
+     "USB-C"
+    ]
+   ],
+   "slug": "iphone-18-pro-max"
+  },
+  {
+   "type": "iphone",
+   "name": "iPhone 17",
+   "line": "iPhone 17",
+   "layout": "vertical",
+   "storage": [
+    "256 GB",
+    "512 GB"
+   ],
+   "colors": [
+    {
+     "name": "Lavanda",
+     "hex": "#c9bfe0"
+    },
+    {
+     "name": "Sálvia",
+     "hex": "#a9b59c"
+    },
+    {
+     "name": "Azul-névoa",
+     "hex": "#9fb6cc"
+    },
+    {
+     "name": "Branco",
+     "hex": "#f1f0ec"
+    },
+    {
+     "name": "Preto",
+     "hex": "#2e2f31"
+    }
+   ],
+   "camera_control": true,
+   "specs": [
+    [
+     "Tela",
+     "6,3\" Super Retina XDR com ProMotion"
+    ],
+    [
+     "Chip",
+     "A19"
+    ],
+    [
+     "Câmeras traseiras",
+     "Fusion 48 MP + ultra-angular 48 MP"
+    ],
+    [
+     "Conector",
+     "USB-C"
+    ]
+   ],
+   "slug": "iphone-17"
+  },
+  {
+   "type": "iphone",
+   "name": "iPhone 17 Pro",
+   "line": "iPhone 17",
+   "layout": "plateau",
+   "storage": [
+    "256 GB",
+    "512 GB",
+    "1 TB"
+   ],
+   "colors": [
+    {
+     "name": "Laranja-cósmico",
+     "hex": "#d86a2b"
+    },
+    {
+     "name": "Azul-profundo",
+     "hex": "#2f3c55"
+    },
+    {
+     "name": "Prateado",
+     "hex": "#e3e3e0"
+    }
+   ],
+   "camera_control": true,
+   "specs": [
+    [
+     "Tela",
+     "6,3\" Super Retina XDR com ProMotion"
+    ],
+    [
+     "Chip",
+     "A19 Pro"
+    ],
+    [
+     "Câmeras traseiras",
+     "Três câmeras de 48 MP (principal, ultra-angular e teleobjetiva)"
+    ],
+    [
+     "Conector",
+     "USB-C"
+    ]
+   ],
+   "slug": "iphone-17-pro"
+  },
+  {
+   "type": "iphone",
+   "name": "iPhone 17 Pro Max",
+   "line": "iPhone 17",
+   "layout": "plateau",
+   "storage": [
+    "256 GB",
+    "512 GB",
+    "1 TB",
+    "2 TB"
+   ],
+   "colors": [
+    {
+     "name": "Laranja-cósmico",
+     "hex": "#d86a2b"
+    },
+    {
+     "name": "Azul-profundo",
+     "hex": "#2f3c55"
+    },
+    {
+     "name": "Prateado",
+     "hex": "#e3e3e0"
+    }
+   ],
+   "camera_control": true,
+   "specs": [
+    [
+     "Tela",
+     "6,9\" Super Retina XDR com ProMotion"
+    ],
+    [
+     "Chip",
+     "A19 Pro"
+    ],
+    [
+     "Câmeras traseiras",
+     "Três câmeras de 48 MP (principal, ultra-angular e teleobjetiva)"
+    ],
+    [
+     "Conector",
+     "USB-C"
+    ]
+   ],
+   "slug": "iphone-17-pro-max"
+  },
+  {
+   "type": "iphone",
+   "name": "iPhone 17e",
+   "line": "iPhone 17",
+   "layout": "single",
+   "storage": [
+    "256 GB",
+    "512 GB"
+   ],
+   "colors": [
+    {
+     "name": "Preto",
+     "hex": "#2e2f31"
+    },
+    {
+     "name": "Branco",
+     "hex": "#f1f0ec"
+    },
+    {
+     "name": "Rosa-suave",
+     "hex": "#f0d3cf"
+    }
+   ],
+   "camera_control": false,
+   "specs": [
+    [
+     "Tela",
+     "6,1\" Super Retina XDR"
+    ],
+    [
+     "Chip",
+     "A19"
+    ],
+    [
+     "Câmeras traseiras",
+     "Fusion 48 MP"
+    ],
+    [
+     "Conector",
+     "USB-C"
+    ]
+   ],
+   "slug": "iphone-17e"
+  },
+  {
+   "type": "iphone",
+   "name": "iPhone 16",
+   "line": "iPhone 16",
+   "layout": "vertical",
+   "storage": [
+    "128 GB",
+    "256 GB",
+    "512 GB"
+   ],
+   "colors": [
+    {
+     "name": "Preto",
+     "hex": "#2e2f31"
+    },
+    {
+     "name": "Branco",
+     "hex": "#f1f0ec"
+    },
+    {
+     "name": "Rosa",
+     "hex": "#f1c6d1"
+    },
+    {
+     "name": "Verde-acinzentado",
+     "hex": "#9fb8ad"
+    },
+    {
+     "name": "Ultramarino",
+     "hex": "#4d63d6"
+    }
+   ],
+   "camera_control": true,
+   "specs": [
+    [
+     "Tela",
+     "6,1\" Super Retina XDR"
+    ],
+    [
+     "Chip",
+     "A18"
+    ],
+    [
+     "Câmeras traseiras",
+     "Fusion 48 MP + ultra-angular 12 MP"
+    ],
+    [
+     "Conector",
+     "USB-C"
+    ]
+   ],
+   "slug": "iphone-16"
+  },
+  {
+   "type": "iphone",
+   "name": "iPhone 16 Plus",
+   "line": "iPhone 16",
+   "layout": "vertical",
+   "storage": [
+    "128 GB",
+    "256 GB",
+    "512 GB"
+   ],
+   "colors": [
+    {
+     "name": "Preto",
+     "hex": "#2e2f31"
+    },
+    {
+     "name": "Branco",
+     "hex": "#f1f0ec"
+    },
+    {
+     "name": "Rosa",
+     "hex": "#f1c6d1"
+    },
+    {
+     "name": "Verde-acinzentado",
+     "hex": "#9fb8ad"
+    },
+    {
+     "name": "Ultramarino",
+     "hex": "#4d63d6"
+    }
+   ],
+   "camera_control": true,
+   "specs": [
+    [
+     "Tela",
+     "6,7\" Super Retina XDR"
+    ],
+    [
+     "Chip",
+     "A18"
+    ],
+    [
+     "Câmeras traseiras",
+     "Fusion 48 MP + ultra-angular 12 MP"
+    ],
+    [
+     "Conector",
+     "USB-C"
+    ]
+   ],
+   "slug": "iphone-16-plus"
+  },
+  {
+   "type": "iphone",
+   "name": "iPhone 16 Pro",
+   "line": "iPhone 16",
+   "layout": "triple",
+   "storage": [
+    "128 GB",
+    "256 GB",
+    "512 GB",
+    "1 TB"
+   ],
+   "colors": [
+    {
+     "name": "Titânio-deserto",
+     "hex": "#bfa48a"
+    },
+    {
+     "name": "Titânio-natural",
+     "hex": "#b9b4aa"
+    },
+    {
+     "name": "Titânio-branco",
+     "hex": "#e4e2dd"
+    },
+    {
+     "name": "Titânio-preto",
+     "hex": "#3a3a3c"
+    }
+   ],
+   "camera_control": true,
+   "specs": [
+    [
+     "Tela",
+     "6,3\" Super Retina XDR com ProMotion"
+    ],
+    [
+     "Chip",
+     "A18 Pro"
+    ],
+    [
+     "Câmeras traseiras",
+     "Fusion 48 MP + ultra-angular 48 MP + teleobjetiva 12 MP (5x)"
+    ],
+    [
+     "Conector",
+     "USB-C"
+    ]
+   ],
+   "slug": "iphone-16-pro"
+  },
+  {
+   "type": "iphone",
+   "name": "iPhone 16 Pro Max",
+   "line": "iPhone 16",
+   "layout": "triple",
+   "storage": [
+    "256 GB",
+    "512 GB",
+    "1 TB"
+   ],
+   "colors": [
+    {
+     "name": "Titânio-deserto",
+     "hex": "#bfa48a"
+    },
+    {
+     "name": "Titânio-natural",
+     "hex": "#b9b4aa"
+    },
+    {
+     "name": "Titânio-branco",
+     "hex": "#e4e2dd"
+    },
+    {
+     "name": "Titânio-preto",
+     "hex": "#3a3a3c"
+    }
+   ],
+   "camera_control": true,
+   "specs": [
+    [
+     "Tela",
+     "6,9\" Super Retina XDR com ProMotion"
+    ],
+    [
+     "Chip",
+     "A18 Pro"
+    ],
+    [
+     "Câmeras traseiras",
+     "Fusion 48 MP + ultra-angular 48 MP + teleobjetiva 12 MP (5x)"
+    ],
+    [
+     "Conector",
+     "USB-C"
+    ]
+   ],
+   "slug": "iphone-16-pro-max"
+  },
+  {
+   "type": "iphone",
+   "name": "iPhone 16e",
+   "line": "iPhone 16",
+   "layout": "single",
+   "storage": [
+    "128 GB",
+    "256 GB",
+    "512 GB"
+   ],
+   "colors": [
+    {
+     "name": "Preto",
+     "hex": "#2e2f31"
+    },
+    {
+     "name": "Branco",
+     "hex": "#f1f0ec"
+    }
+   ],
+   "camera_control": false,
+   "specs": [
+    [
+     "Tela",
+     "6,1\" Super Retina XDR"
+    ],
+    [
+     "Chip",
+     "A18"
+    ],
+    [
+     "Câmeras traseiras",
+     "Fusion 48 MP"
+    ],
+    [
+     "Conector",
+     "USB-C"
+    ]
+   ],
+   "slug": "iphone-16e"
+  },
+  {
+   "type": "iphone",
+   "name": "iPhone 15",
+   "line": "iPhone 15",
+   "layout": "diagonal",
+   "storage": [
+    "128 GB",
+    "256 GB",
+    "512 GB"
+   ],
+   "colors": [
+    {
+     "name": "Preto",
+     "hex": "#3a3d40"
+    },
+    {
+     "name": "Azul",
+     "hex": "#d5dde0"
+    },
+    {
+     "name": "Verde",
+     "hex": "#dfe6d7"
+    },
+    {
+     "name": "Amarelo",
+     "hex": "#f2ecc9"
+    },
+    {
+     "name": "Rosa",
+     "hex": "#f2d8da"
+    }
+   ],
+   "camera_control": false,
+   "specs": [
+    [
+     "Tela",
+     "6,1\" Super Retina XDR"
+    ],
+    [
+     "Chip",
+     "A16 Bionic"
+    ],
+    [
+     "Câmeras traseiras",
+     "Principal 48 MP + ultra-angular 12 MP"
+    ],
+    [
+     "Conector",
+     "USB-C"
+    ]
+   ],
+   "slug": "iphone-15"
+  },
+  {
+   "type": "iphone",
+   "name": "iPhone 15 Plus",
+   "line": "iPhone 15",
+   "layout": "diagonal",
+   "storage": [
+    "128 GB",
+    "256 GB",
+    "512 GB"
+   ],
+   "colors": [
+    {
+     "name": "Preto",
+     "hex": "#3a3d40"
+    },
+    {
+     "name": "Azul",
+     "hex": "#d5dde0"
+    },
+    {
+     "name": "Verde",
+     "hex": "#dfe6d7"
+    },
+    {
+     "name": "Amarelo",
+     "hex": "#f2ecc9"
+    },
+    {
+     "name": "Rosa",
+     "hex": "#f2d8da"
+    }
+   ],
+   "camera_control": false,
+   "specs": [
+    [
+     "Tela",
+     "6,7\" Super Retina XDR"
+    ],
+    [
+     "Chip",
+     "A16 Bionic"
+    ],
+    [
+     "Câmeras traseiras",
+     "Principal 48 MP + ultra-angular 12 MP"
+    ],
+    [
+     "Conector",
+     "USB-C"
+    ]
+   ],
+   "slug": "iphone-15-plus"
+  },
+  {
+   "type": "iphone",
+   "name": "iPhone 15 Pro",
+   "line": "iPhone 15",
+   "layout": "triple",
+   "storage": [
+    "128 GB",
+    "256 GB",
+    "512 GB",
+    "1 TB"
+   ],
+   "colors": [
+    {
+     "name": "Titânio-natural",
+     "hex": "#b9b4aa"
+    },
+    {
+     "name": "Titânio-azul",
+     "hex": "#3f4a5a"
+    },
+    {
+     "name": "Titânio-branco",
+     "hex": "#e4e2dd"
+    },
+    {
+     "name": "Titânio-preto",
+     "hex": "#3a3a3c"
+    }
+   ],
+   "camera_control": false,
+   "specs": [
+    [
+     "Tela",
+     "6,1\" Super Retina XDR com ProMotion"
+    ],
+    [
+     "Chip",
+     "A17 Pro"
+    ],
+    [
+     "Câmeras traseiras",
+     "Principal 48 MP + ultra-angular 12 MP + teleobjetiva 12 MP (3x)"
+    ],
+    [
+     "Conector",
+     "USB-C"
+    ]
+   ],
+   "slug": "iphone-15-pro"
+  },
+  {
+   "type": "iphone",
+   "name": "iPhone 15 Pro Max",
+   "line": "iPhone 15",
+   "layout": "triple",
+   "storage": [
+    "256 GB",
+    "512 GB",
+    "1 TB"
+   ],
+   "colors": [
+    {
+     "name": "Titânio-natural",
+     "hex": "#b9b4aa"
+    },
+    {
+     "name": "Titânio-azul",
+     "hex": "#3f4a5a"
+    },
+    {
+     "name": "Titânio-branco",
+     "hex": "#e4e2dd"
+    },
+    {
+     "name": "Titânio-preto",
+     "hex": "#3a3a3c"
+    }
+   ],
+   "camera_control": false,
+   "specs": [
+    [
+     "Tela",
+     "6,7\" Super Retina XDR com ProMotion"
+    ],
+    [
+     "Chip",
+     "A17 Pro"
+    ],
+    [
+     "Câmeras traseiras",
+     "Principal 48 MP + ultra-angular 12 MP + teleobjetiva 12 MP (5x)"
+    ],
+    [
+     "Conector",
+     "USB-C"
+    ]
+   ],
+   "slug": "iphone-15-pro-max"
+  },
+  {
+   "type": "iphone",
+   "name": "iPhone 14",
+   "line": "iPhone 14",
+   "layout": "diagonal",
+   "storage": [
+    "128 GB",
+    "256 GB",
+    "512 GB"
+   ],
+   "colors": [
+    {
+     "name": "Meia-noite",
+     "hex": "#232a31"
+    },
+    {
+     "name": "Estelar",
+     "hex": "#f2ede4"
+    },
+    {
+     "name": "Azul",
+     "hex": "#a7c1d9"
+    },
+    {
+     "name": "Roxo",
+     "hex": "#d6c9e3"
+    },
+    {
+     "name": "Amarelo",
+     "hex": "#f6e7a6"
+    },
+    {
+     "name": "(PRODUCT)RED",
+     "hex": "#b11f2b"
+    }
+   ],
+   "camera_control": false,
+   "specs": [
+    [
+     "Tela",
+     "6,1\" Super Retina XDR"
+    ],
+    [
+     "Chip",
+     "A15 Bionic"
+    ],
+    [
+     "Câmeras traseiras",
+     "Principal 12 MP + ultra-angular 12 MP"
+    ],
+    [
+     "Conector",
+     "Lightning"
+    ]
+   ],
+   "slug": "iphone-14"
+  },
+  {
+   "type": "iphone",
+   "name": "iPhone 14 Plus",
+   "line": "iPhone 14",
+   "layout": "diagonal",
+   "storage": [
+    "128 GB",
+    "256 GB",
+    "512 GB"
+   ],
+   "colors": [
+    {
+     "name": "Meia-noite",
+     "hex": "#232a31"
+    },
+    {
+     "name": "Estelar",
+     "hex": "#f2ede4"
+    },
+    {
+     "name": "Azul",
+     "hex": "#a7c1d9"
+    },
+    {
+     "name": "Roxo",
+     "hex": "#d6c9e3"
+    },
+    {
+     "name": "Amarelo",
+     "hex": "#f6e7a6"
+    },
+    {
+     "name": "(PRODUCT)RED",
+     "hex": "#b11f2b"
+    }
+   ],
+   "camera_control": false,
+   "specs": [
+    [
+     "Tela",
+     "6,7\" Super Retina XDR"
+    ],
+    [
+     "Chip",
+     "A15 Bionic"
+    ],
+    [
+     "Câmeras traseiras",
+     "Principal 12 MP + ultra-angular 12 MP"
+    ],
+    [
+     "Conector",
+     "Lightning"
+    ]
+   ],
+   "slug": "iphone-14-plus"
+  },
+  {
+   "type": "iphone",
+   "name": "iPhone 14 Pro",
+   "line": "iPhone 14",
+   "layout": "triple",
+   "storage": [
+    "128 GB",
+    "256 GB",
+    "512 GB",
+    "1 TB"
+   ],
+   "colors": [
+    {
+     "name": "Roxo-profundo",
+     "hex": "#5e5369"
+    },
+    {
+     "name": "Dourado",
+     "hex": "#efdcc0"
+    },
+    {
+     "name": "Prateado",
+     "hex": "#e3e3e0"
+    },
+    {
+     "name": "Preto-espacial",
+     "hex": "#3b3a38"
+    }
+   ],
+   "camera_control": false,
+   "specs": [
+    [
+     "Tela",
+     "6,1\" Super Retina XDR com ProMotion"
+    ],
+    [
+     "Chip",
+     "A16 Bionic"
+    ],
+    [
+     "Câmeras traseiras",
+     "Principal 48 MP + ultra-angular 12 MP + teleobjetiva 12 MP (3x)"
+    ],
+    [
+     "Conector",
+     "Lightning"
+    ]
+   ],
+   "slug": "iphone-14-pro"
+  },
+  {
+   "type": "iphone",
+   "name": "iPhone 14 Pro Max",
+   "line": "iPhone 14",
+   "layout": "triple",
+   "storage": [
+    "128 GB",
+    "256 GB",
+    "512 GB",
+    "1 TB"
+   ],
+   "colors": [
+    {
+     "name": "Roxo-profundo",
+     "hex": "#5e5369"
+    },
+    {
+     "name": "Dourado",
+     "hex": "#efdcc0"
+    },
+    {
+     "name": "Prateado",
+     "hex": "#e3e3e0"
+    },
+    {
+     "name": "Preto-espacial",
+     "hex": "#3b3a38"
+    }
+   ],
+   "camera_control": false,
+   "specs": [
+    [
+     "Tela",
+     "6,7\" Super Retina XDR com ProMotion"
+    ],
+    [
+     "Chip",
+     "A16 Bionic"
+    ],
+    [
+     "Câmeras traseiras",
+     "Principal 48 MP + ultra-angular 12 MP + teleobjetiva 12 MP (3x)"
+    ],
+    [
+     "Conector",
+     "Lightning"
+    ]
+   ],
+   "slug": "iphone-14-pro-max"
+  },
+  {
+   "type": "simple",
+   "name": "Apple Watch Series 11",
+   "category": "apple-watch",
+   "icon": "watch",
+   "slug": "apple-watch-series-11"
+  },
+  {
+   "type": "simple",
+   "name": "Apple Watch Ultra 3",
+   "category": "apple-watch",
+   "icon": "watch",
+   "slug": "apple-watch-ultra-3"
+  },
+  {
+   "type": "simple",
+   "name": "Apple Watch SE 3",
+   "category": "apple-watch",
+   "icon": "watch",
+   "slug": "apple-watch-se-3"
+  },
+  {
+   "type": "simple",
+   "name": "AirPods 4",
+   "category": "airpods",
+   "icon": "airpods",
+   "slug": "airpods-4"
+  },
+  {
+   "type": "simple",
+   "name": "AirPods Pro 3",
+   "category": "airpods",
+   "icon": "airpods",
+   "slug": "airpods-pro-3"
+  },
+  {
+   "type": "simple",
+   "name": "AirPods Max",
+   "category": "airpods",
+   "icon": "airpods",
+   "slug": "airpods-max"
+  },
+  {
+   "type": "simple",
+   "name": "Carregador USB-C 20 W",
+   "category": "acessorios",
+   "icon": "charger",
+   "slug": "carregador-usb-c-20-w"
+  },
+  {
+   "type": "simple",
+   "name": "Carregador MagSafe",
+   "category": "acessorios",
+   "icon": "charger",
+   "slug": "carregador-magsafe"
+  },
+  {
+   "type": "simple",
+   "name": "Cabo USB-C",
+   "category": "acessorios",
+   "icon": "cable",
+   "slug": "cabo-usb-c"
+  },
+  {
+   "type": "simple",
+   "name": "Capa transparente com MagSafe",
+   "category": "acessorios",
+   "icon": "case",
+   "slug": "capa-transparente-com-magsafe"
+  },
+  {
+   "type": "simple",
+   "name": "Película de vidro",
+   "category": "acessorios",
+   "icon": "glass",
+   "slug": "pelicula-de-vidro"
+  }
+ ]
+}

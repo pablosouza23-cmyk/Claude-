@@ -233,7 +233,7 @@ button { cursor: pointer; }
 .spot__pin::before { content: ""; position: absolute; inset: 0; background: radial-gradient(45% 55% at 50% 50%, rgba(214,170,74,.22), transparent 70%), radial-gradient(30% 30% at 50% 80%, rgba(var(--violet), .14), transparent 70%); pointer-events: none; }
 .spot__name { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .spot__name span { font-family: var(--font-display); font-weight: 800; font-size: clamp(3rem, 14vw, 15rem); letter-spacing: -.04em; line-height: .8; color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,.12); white-space: nowrap; text-transform: uppercase; }
-.spot .stage-3d { inset: 6% 0 0; }
+.spot .stage-3d { inset: 3% 0 22%; }
 .spot__beats { position: absolute; inset: auto 0 9% 0; display: grid; }
 .beat { grid-area: 1 / 1; text-align: center; padding-inline: var(--pad); opacity: 0; transform: translateY(24px); transition: opacity .6s var(--ease), transform .6s var(--ease); pointer-events: none; }
 .beat.is-on { opacity: 1; transform: none; pointer-events: auto; }

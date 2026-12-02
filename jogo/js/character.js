@@ -270,7 +270,7 @@ CH.atlas = function (av, cfg, maps, nmaps) {
   const range = names.map(() => [1e9, -1e9]);
   for (const gr of g.groups) for (let j = gr.start; j < gr.start + gr.count; j++) { const v = idx[j], a = uv.getX(v), b = uv.getY(v); const r = range[gr.materialIndex]; r[0] = Math.min(r[0], a, b); r[1] = Math.max(r[1], a, b); }
   const cells = opaque.filter(i => range[i][0] > -0.02 && range[i][1] < 1.02);
-  const mk = (o) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.8, metalness: 0 }, o));
+  const mk = (o) => { o = Object.assign({ roughness: 0.8, metalness: 0 }, o); return U.LITE ? U.liteMat(o) : new THREE.MeshStandardMaterial(o); };
   const mats = [], remap = new Array(names.length).fill(-1);
   if (cells.length > 1) {
     const cs = Math.max(...cells.map(i => maps[i].image.width));

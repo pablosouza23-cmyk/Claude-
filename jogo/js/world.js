@@ -380,6 +380,7 @@ W.isFree = function (x, z, rad, list) {
 W.buildSteps = function (scene, quality, mapId) {
   W.scene = scene;
   W.quality = quality;
+  W.lodDist = { baixa: 50, media: 75, alta: 120, ultra: 180 }[quality] || 65;
   W.setMap(mapId || W.mapId || 'ilha');
   const rnd = U.rng(1234);
   const P = [];
@@ -388,7 +389,7 @@ W.buildSteps = function (scene, quality, mapId) {
   W.root = new THREE.Group(); scene.add(W.root);
   const R = W.root;
   W.cityList = {};
-  W.statics = []; W.grid = new Map(); W.dynamic = []; W.houses = []; W.lootSpots = []; W.windows = []; W.olSets = []; W.occupied = []; W.spinners = [];
+  W.statics = []; W.grid = new Map(); W.dynamic = []; W.houses = []; W.lootSpots = []; W.windows = []; W.olSets = []; W.lodSets = []; W.occupied = []; W.spinners = [];
   W.grassCenter = { x: 1e9, z: 1e9 };
   const steps = [];
   if (!W.sky) steps.push(['Céu e nuvens', () => { W.buildSky(scene); W.buildClouds(scene, rnd); if (typeof renderer !== 'undefined') W.buildEnv(renderer, scene); }]);
@@ -712,11 +713,8 @@ W.instanced = function (scene, pack, mats, thick, shadow) {
   if (!mats.length) return;
   const pos = mats.map(m => [m.elements[12], m.elements[14]]);
   for (const k in pack.mats) {
-    const main = new THREE.InstancedMesh(pack.mats[k], TX.mat(k), mats.length);
-    for (let i = 0; i < mats.length; i++) main.setMatrixAt(i, mats[i]);
-    main.castShadow = false;
-    main.computeBoundingSphere();
-    scene.add(main);
+    // perto: modelo completo; longe: versão leve; atrás da câmera ou na neblina: não desenha (W.updateLod)
+    W.addLodSet(pack.mats[k], TX.mat(k), mats, scene, { name: 'veg:' + k });
     // sombra só das árvores perto do jogador: cópia na camada 1, que só a luz do sol enxerga
     if (shadow) {
       const sm = new THREE.InstancedMesh(pack.mats[k], TX.mat(k), Math.min(mats.length, 40));
@@ -735,6 +733,75 @@ W.instanced = function (scene, pack, mats, thick, shadow) {
   scene.add(ol);
 };
 W.olSets = [];
+// ---- instâncias com nível de detalhe e descarte pela câmera ----
+// cada modelo repetido (árvore, palmeira, casa, pedra...) vira 2 desenhos: o completo (perto) e uma versão
+// leve gerada por U.lodGeo (longe). Quando a câmera anda ou gira, a lista de instâncias é refeita só com as
+// que estão dentro da distância de visão e na frente da câmera (as de trás e as sumidas na neblina não vão
+// para a placa de vídeo). Continua 1 ou 2 desenhos por modelo, sem multiplicar chamadas.
+W.lodSets = [];
+W.lodDist = 70;
+W.addLodSet = function (geo, mat, mats, parent, o) {
+  o = o || {};
+  if (!geo.boundingSphere) geo.computeBoundingSphere();
+  const n = mats.length, arr = new Float32Array(n * 16), px = new Float32Array(n), pz = new Float32Array(n), rad = new Float32Array(n);
+  mats.forEach((m, i) => {
+    arr.set(m.elements, i * 16); px[i] = m.elements[12]; pz[i] = m.elements[14];
+    const sc = Math.hypot(m.elements[0], m.elements[1], m.elements[2]);
+    rad[i] = geo.boundingSphere.radius * sc + Math.hypot(geo.boundingSphere.center.x, geo.boundingSphere.center.z) * sc;
+  });
+  const mk = (g) => {
+    const im = new THREE.InstancedMesh(g, mat, n);
+    im.instanceMatrix.array.set(arr); im.count = n;
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    if (o.colors) { const c = new THREE.Color(); for (let i = 0; i < n; i++) im.setColorAt(i, c.setHex(o.colors[i])); }
+    im.frustumCulled = false; im.name = o.name || ''; im.receiveShadow = !!o.receiveShadow;
+    parent.add(im); return im;
+  };
+  const hi = mk(geo); hi.castShadow = !!o.castShadow;
+  const lg = U.lodGeo(geo), lo = lg ? mk(lg) : null;
+  if (lo) { lo.name += ':lo'; lo.castShadow = false; lo.count = 0; }
+  let carr = null;
+  if (o.colors) { carr = new Float32Array(n * 3); carr.set(hi.instanceColor.array); }
+  const set = { hi: hi, lo: lo, arr: arr, carr: carr, px: px, pz: pz, rad: rad, n: n };
+  W.lodSets.push(set);
+  return set;
+};
+const _lodS = { x: 1e9, z: 1e9, yaw: 1e9, far: 0, ld: 0, cone: true, t: 0 };
+W.updateLod = function (dt, force) {
+  if (!W.lodSets.length || typeof camera === 'undefined') return;
+  const cp = camera.position, yaw = camera.rotation.y, far = W.viewFar || 700, ld = W.lodDist * (W.lodK || 1);
+  // de cima (avião, paraquedas) ou olhando para baixo: o cone da câmera não vale, usa só a distância
+  const cone = cp.y - W.height(cp.x, cp.z) < 22 && camera.rotation.x > -0.75;
+  _lodS.t += dt;
+  let dy = Math.abs(yaw - _lodS.yaw); if (dy > Math.PI) dy = Math.PI * 2 - dy;
+  if (!force && _lodS.t < 1 && dy < 0.09 && Math.hypot(cp.x - _lodS.x, cp.z - _lodS.z) < 3 && cone === _lodS.cone && Math.abs(far - _lodS.far) < 20 && ld === _lodS.ld) return;
+  _lodS.x = cp.x; _lodS.z = cp.z; _lodS.yaw = yaw; _lodS.cone = cone; _lodS.far = far; _lodS.ld = ld; _lodS.t = 0;
+  // frente da câmera e meia abertura horizontal (+ folga para virar sem aparecer buraco)
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+  const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect) + 0.32, cosL = Math.cos(Math.min(half, Math.PI));
+  for (const s of W.lodSets) {
+    const hiA = s.hi.instanceMatrix.array, loA = s.lo ? s.lo.instanceMatrix.array : null;
+    const hiC = s.carr ? s.hi.instanceColor.array : null, loC = s.carr && s.lo ? s.lo.instanceColor.array : null;
+    let nh = 0, nl = 0;
+    for (let i = 0; i < s.n; i++) {
+      const dx = s.px[i] - cp.x, dz = s.pz[i] - cp.z, r = s.rad[i], d = Math.sqrt(dx * dx + dz * dz);
+      if (d - r > far) continue;
+      // atrás da câmera (perto fica sempre: a sombra das árvores ao lado ainda cai na tela)
+      if (cone && d > 30 && (dx * fx + dz * fz) / d < cosL - r / d) continue;
+      if (!loA || d - r < ld) {
+        hiA.set(s.arr.subarray(i * 16, i * 16 + 16), nh * 16);
+        if (hiC) hiC.set(s.carr.subarray(i * 3, i * 3 + 3), nh * 3);
+        nh++;
+      } else {
+        loA.set(s.arr.subarray(i * 16, i * 16 + 16), nl * 16);
+        if (loC) loC.set(s.carr.subarray(i * 3, i * 3 + 3), nl * 3);
+        nl++;
+      }
+    }
+    s.hi.count = nh; s.hi.visible = nh > 0; s.hi.instanceMatrix.needsUpdate = true; if (hiC) s.hi.instanceColor.needsUpdate = true;
+    if (s.lo) { s.lo.count = nl; s.lo.visible = nl > 0; s.lo.instanceMatrix.needsUpdate = true; if (loC) s.lo.instanceColor.needsUpdate = true; }
+  }
+};
 W.updateOutlines = function (px, pz) {
   for (const s of W.olSets) {
     const idx = s.pos.map((p, i) => [(p[0] - px) * (p[0] - px) + (p[1] - pz) * (p[1] - pz), i]);
@@ -1280,7 +1347,7 @@ W.buildGrass = function (scene, quality) {
 // cidades e bases (áreas "paved"): sem grama brotando no asfalto e nas praças
 W.isPaved = function (x, z) { for (const a of W.areaDefs) if (a.paved && (x - a.x) * (x - a.x) + (z - a.z) * (z - a.z) < a.r * a.r * 0.85) return true; return false; };
 W.placeGrass = function (cx, cz) {
-  const S = W.grassSize, N = W.grassN, side = Math.ceil(Math.sqrt(N)), sp = S / side;
+  const S = W.grassSize, N = Math.round(W.grassN * (W.grassK || 1)), side = Math.ceil(Math.sqrt(N)), sp = S / side;
   const ox = Math.floor((cx - S / 2) / sp), oz = Math.floor((cz - S / 2) / sp);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color();
   let k = 0, f = 0;
@@ -1322,6 +1389,7 @@ W.update = function (dt, px, pz, py) {
     W.placeGrass(px, pz);
     W.updateOutlines(px, pz);
   }
+  W.updateLod(dt);
   if (W.clouds) W.clouds.rotation.y += dt * 0.002;
   if (W.spinners) for (const s of W.spinners) s.o.rotation.z += dt * s.v;
 };

@@ -610,14 +610,12 @@
     if (coll) W.addCollider({ type: 'b', x: x, z: z, hx: (bb.max.x - bb.min.x) * sc / 2 * 0.96, hz: (bb.max.z - bb.min.z) * sc / 2 * 0.96, rot: rot, y0: y - 0.3, y1: y + (bb.max.y - bb.min.y) * sc, walkable: false });
   };
   W.flushCity = function (R) {
-    const mat = W.cityMat || (W.cityMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 }));
+    const mat = W.cityMat || (W.cityMat = U.toon({ vertexColors: true, roughness: 0.82, metalness: 0.05 }));
     for (const k in W.cityList) {
-      const L = W.cityList[k], im = new THREE.InstancedMesh(cityGeo(k), mat, L.length);
-      L.forEach((m, i) => im.setMatrixAt(i, m));
       // vilas coloridas: cada casa ganha uma cor de parede (a cor multiplica a do modelo)
-      if (/house/.test(k)) { const pal = [0xffd6a0, 0xa8e0ff, 0xffb3b3, 0xc8f0a8, 0xffe08a, 0xe0c0ff, 0xffc49a, 0xb8f0e0], c = new THREE.Color(); L.forEach((m, i) => im.setColorAt(i, c.setHex(pal[(i * 7 + k.length) % pal.length]))); }
-      im.castShadow = !/^road|^pavement$|^grass$|bush/.test(k); im.receiveShadow = true;
-      im.computeBoundingSphere(); R.add(im);
+      const L = W.cityList[k], pal = [0xffd6a0, 0xa8e0ff, 0xffb3b3, 0xc8f0a8, 0xffe08a, 0xe0c0ff, 0xffc49a, 0xb8f0e0];
+      W.addLodSet(cityGeo(k), mat, L, R, { name: k, colors: /house/.test(k) ? L.map((m, i) => pal[(i * 7 + k.length) % pal.length]) : null,
+        castShadow: !/^road|^pavement$|^grass$|bush/.test(k), receiveShadow: true });
     }
     W.cityList = {};
   };

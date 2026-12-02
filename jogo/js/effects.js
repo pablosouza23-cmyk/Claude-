@@ -35,7 +35,7 @@ FX.reset = function () {
   FX.tracers.length = 0; FX.tracerMesh.count = 0;
   FX.smokeP.clear(); FX.dotP.clear(); FX.fireP.clear();
   FX.shards.length = 0;
-  for (const n of FX.nums) n.el.remove();
+  for (const n of FX.nums) _numFree(n);
   FX.nums.length = 0;
 };
 
@@ -50,7 +50,10 @@ FX.Particles = function (scene, max, map, additive, mode) {
   this.life = F(); this.ml = F(); this.size = F(); this.grow = F(); this.a0 = F(); this.r = F(); this.g = F(); this.b = F(); this.grav = F(); this.rot = F();
 };
 FX.Particles.prototype.clear = function () { this.n = 0; this.bb.begin(); this.bb.end(); };
+FX.density = 1;
 FX.Particles.prototype.add = function (x, y, z, color, size, life, vx, vy, vz, grow, alpha, grav, rot) {
+  // aparelho no limite: o gerente de desempenho diminui a quantidade de partículas (o clarão do tiro fica sempre)
+  if (FX.density < 1 && this.mode !== 'flash' && Math.random() > FX.density) return;
   let i = this.n;
   if (i >= this.max) { i = Math.floor(Math.random() * this.max); } else this.n++;
   _pc.setHex(color);
@@ -133,18 +136,24 @@ FX.shard = function (pos, vel, size, life) {
   FX.shards.push({ p: pos.clone(), v: vel.clone(), q: q, w: new THREE.Vector3((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9), s: size, life: life, max: life });
 };
 
+// números de dano: os elementos da tela são reaproveitados (nada é criado/apagado a cada tiro)
+FX.numPool = [];
 FX.number = function (pos, text, color) {
-  const el = document.createElement('div');
-  el.className = 'dmg';
-  el.textContent = text;
-  if (color) el.style.color = color;
-  FX.dmgLayer.appendChild(el);
+  let d = FX.nums.length >= 24 ? FX.nums.shift() : null;
+  if (!d) {
+    const el = FX.numPool.pop() || (() => { const e = document.createElement('div'); e.className = 'dmg'; FX.dmgLayer.appendChild(e); return e; })();
+    d = { el: el, p: new THREE.Vector3(), life: 0 };
+  }
+  d.el.textContent = text;
+  d.el.style.color = color || '';
+  d.el.style.display = '';
   // empilha levemente como no vídeo
-  const p = pos.clone();
-  p.x += (Math.random() - 0.5) * 0.5; p.y += Math.random() * 0.4; p.z += (Math.random() - 0.5) * 0.5;
-  FX.nums.push({ el: el, p: p, life: 0.9 });
-  if (FX.nums.length > 40) { FX.nums[0].el.remove(); FX.nums.shift(); }
+  d.p.copy(pos);
+  d.p.x += (Math.random() - 0.5) * 0.5; d.p.y += Math.random() * 0.4; d.p.z += (Math.random() - 0.5) * 0.5;
+  d.life = 0.9;
+  FX.nums.push(d);
 };
+const _numFree = (d) => { d.el.style.display = 'none'; FX.numPool.push(d.el); };
 
 FX.update = function (dt, camera, W) {
   let nt = 0;
@@ -195,7 +204,7 @@ FX.update = function (dt, camera, W) {
   for (let i = FX.nums.length - 1; i >= 0; i--) {
     const d = FX.nums[i];
     d.life -= dt;
-    if (d.life <= 0) { d.el.remove(); FX.nums.splice(i, 1); continue; }
+    if (d.life <= 0) { _numFree(d); FX.nums.splice(i, 1); continue; }
     d.p.y += dt * 0.9;
     v.copy(d.p).project(camera);
     if (v.z > 1) { d.el.style.display = 'none'; continue; }
@@ -367,18 +376,23 @@ FX.muzzle = function (pos, big, color) {
   FX.glow(pos, color || 0xffb347, s * 1.6, 0.07, null, 0);
 };
 
+// cápsulas e marcas de tiro saem de uma reserva de objetos já criados (sem lixo para o coletor de memória)
+FX.casePool = []; FX.decalPool = [];
 FX.casing = function (pos, right) {
-  if (FX.cases.length >= FX.MAXC) FX.cases.shift();
-  FX.cases.push({ p: pos.clone(), v: new THREE.Vector3(right.x * (1.5 + Math.random()), 2 + Math.random() * 1.2, right.z * (1.5 + Math.random())),
-    q: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, 0)), w: new THREE.Vector3(Math.random() * 20, Math.random() * 20, 0), life: 2.2, bounced: 0 });
+  const c = FX.cases.length >= FX.MAXC ? FX.cases.shift() : FX.casePool.pop() || { p: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), w: new THREE.Vector3() };
+  c.p.copy(pos); c.v.set(right.x * (1.5 + Math.random()), 2 + Math.random() * 1.2, right.z * (1.5 + Math.random()));
+  c.q.setFromEuler(FX._e.set(Math.random() * 6, Math.random() * 6, 0)); c.w.set(Math.random() * 20, Math.random() * 20, 0);
+  c.life = 2.2; c.bounced = 0;
+  FX.cases.push(c);
 };
 
 const _dz = new THREE.Vector3(0, 0, 1);
 FX.decal = function (pos, normal) {
-  if (FX.decals.length >= FX.MAXD) FX.decals.shift();
-  const p = pos.clone().addScaledVector(normal, 0.012);
-  const q = new THREE.Quaternion().setFromUnitVectors(_dz, normal);
-  FX.decals.push({ p: p, q: q, s: 0.7 + Math.random() * 0.6, life: 14 });
+  const d = FX.decals.length >= FX.MAXD ? FX.decals.shift() : FX.decalPool.pop() || { p: new THREE.Vector3(), q: new THREE.Quaternion() };
+  d.p.copy(pos).addScaledVector(normal, 0.012);
+  d.q.setFromUnitVectors(_dz, normal);
+  d.s = 0.7 + Math.random() * 0.6; d.life = 14;
+  FX.decals.push(d);
   FX.decalDirty = true;
 };
 
@@ -416,7 +430,7 @@ FX.update = function (dt, camera, W) {
   for (let i = FX.cases.length - 1; i >= 0; i--) {
     const c = FX.cases[i];
     c.life -= dt;
-    if (c.life <= 0) { FX.cases.splice(i, 1); continue; }
+    if (c.life <= 0) { FX.casePool.push(FX.cases.splice(i, 1)[0]); continue; }
     c.v.y -= 14 * dt;
     c.p.addScaledVector(c.v, dt);
     const gy = W.height(c.p.x, c.p.z) + 0.01;
@@ -432,7 +446,7 @@ FX.update = function (dt, camera, W) {
   }
   FX.caseMesh.count = n; FX.caseMesh.instanceMatrix.needsUpdate = true;
   let nd = 0, fading = false;
-  for (let i = FX.decals.length - 1; i >= 0; i--) { const d = FX.decals[i]; d.life -= dt; if (d.life <= 0) { FX.decals.splice(i, 1); FX.decalDirty = true; } else if (d.life < 2) fading = true; }
+  for (let i = FX.decals.length - 1; i >= 0; i--) { const d = FX.decals[i]; d.life -= dt; if (d.life <= 0) { FX.decalPool.push(FX.decals.splice(i, 1)[0]); FX.decalDirty = true; } else if (d.life < 2) fading = true; }
   if (FX.decalDirty || fading) {
     for (const d of FX.decals) { FX._m.compose(d.p, d.q, s.setScalar(d.s * Math.min(1, d.life / 2))); FX.decalMesh.setMatrixAt(nd++, FX._m); }
     FX.decalMesh.count = nd; FX.decalMesh.instanceMatrix.needsUpdate = true; FX.decalDirty = false;

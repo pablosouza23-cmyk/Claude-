@@ -56,7 +56,16 @@ U.gradient = (function () {
 U.toon = function (opts) {
   const o = Object.assign({ roughness: 0.9, metalness: 0, envMapIntensity: 0.55 }, opts || {});
   delete o.gradientMap;
+  if (U.LITE) return U.liteMat(o);
   return new THREE.MeshStandardMaterial(o);
+};
+// modo Desempenho: material de iluminação simples (Lambert), bem mais barato por pixel na placa de vídeo
+// do celular que o PBR. Mesma textura, cor por vértice, transparência e brilho próprio.
+U.LITE = false;
+U.liteMat = function (o) {
+  const l = Object.assign({}, o);
+  for (const k of ['roughness', 'metalness', 'envMapIntensity', 'envMap', 'roughnessMap', 'metalnessMap', 'normalMap', 'normalScale', 'bumpMap', 'bumpScale', 'clearcoat', 'sheen', 'aoMap']) delete l[k];
+  return new THREE.MeshLambertMaterial(l);
 };
 // contornos de desenho desligados no visual realista
 U.OUTLINES = false;
@@ -334,4 +343,52 @@ U.copy = function (text, okMsg) {
   if (done) return notify('ok', okMsg || 'Copiado!');
   const fail = () => notify('info', 'Não deu para copiar sozinho: segure no código e escolha Copiar.');
   try { navigator.clipboard.writeText(text).then(() => notify('ok', okMsg || 'Copiado!'), fail); } catch (e) { fail(); }
+};
+
+// nível de detalhe automático: junta vértices próximos (grade de "cell" metros) e descarta os triângulos que
+// sumiram. Vértices com normais em sentidos opostos não se juntam (folhas finas não viram buraco).
+U.simplify = function (g, cell) {
+  const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, I = g.index;
+  const map = new Map(), rep = new Int32Array(P.count), acc = [];
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+    const nk = N ? (N.getX(i) > 0 ? 4 : 0) + (N.getY(i) > 0 ? 2 : 0) + (N.getZ(i) > 0 ? 1 : 0) : 0;
+    const k = ((Math.floor(x / cell) * 4096 + Math.floor(y / cell)) * 4096 + Math.floor(z / cell)) * 8 + nk;
+    let c = map.get(k);
+    if (c === undefined) { c = acc.length; map.set(k, c); acc.push(new Float32Array(10)); }
+    const a = acc[c];
+    a[0] += x; a[1] += y; a[2] += z;
+    if (N) { a[3] += N.getX(i); a[4] += N.getY(i); a[5] += N.getZ(i); }
+    if (C) { a[6] += C.getX(i); a[7] += C.getY(i); a[8] += C.getZ(i); }
+    a[9]++; rep[i] = c;
+  }
+  const n = acc.length, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = C ? new Float32Array(n * 3) : null;
+  for (let c = 0; c < n; c++) {
+    const a = acc[c], k = 1 / a[9];
+    pos[c * 3] = a[0] * k; pos[c * 3 + 1] = a[1] * k; pos[c * 3 + 2] = a[2] * k;
+    const l = Math.hypot(a[3], a[4], a[5]) || 1;
+    nor[c * 3] = a[3] / l; nor[c * 3 + 1] = a[4] / l; nor[c * 3 + 2] = a[5] / l;
+    if (col) { col[c * 3] = a[6] * k; col[c * 3 + 1] = a[7] * k; col[c * 3 + 2] = a[8] * k; }
+  }
+  const tri = I ? I.count : P.count, out = [];
+  for (let t = 0; t < tri; t += 3) {
+    const a = rep[I ? I.getX(t) : t], b = rep[I ? I.getX(t + 1) : t + 1], c = rep[I ? I.getX(t + 2) : t + 2];
+    if (a !== b && b !== c && a !== c) out.push(a, b, c);
+  }
+  const o = new THREE.BufferGeometry();
+  o.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  o.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  if (col) o.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  o.setIndex(n > 65535 ? out : new THREE.BufferAttribute(new Uint16Array(out), 1));
+  o.computeBoundingBox(); o.computeBoundingSphere();
+  return o;
+};
+// versão leve de um modelo (guardada no próprio modelo): só para os que têm muitos triângulos
+U.lodGeo = function (g) {
+  if (g.userData.lo !== undefined) return g.userData.lo;
+  const tris = (g.index ? g.index.count : g.attributes.position.count) / 3;
+  if (tris < 400 || !g.attributes.normal) return (g.userData.lo = null);
+  if (!g.boundingBox) g.computeBoundingBox();
+  const s = g.boundingBox.getSize(new THREE.Vector3()), lo = U.simplify(g, Math.max(s.x, s.y, s.z) / 15);
+  return (g.userData.lo = (lo.index.count / 3 < tris * 0.7 ? lo : null));
 };

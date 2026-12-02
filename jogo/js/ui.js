@@ -266,8 +266,8 @@ function updateCamera(dt) {
   if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = U.damp(camera.fov, fov, ads ? 22 : 14, dt); camera.updateProjectionMatrix(); }
   const high = U.clamp((camera.position.y - 30) / 150, 0, 1);
   // qualidade baixa enxerga menos longe: desenha bem menos coisa
-  const fogK = (G.settings.quality === 'baixa' ? 0.6 : 1) * ({ curta: 0.6, normal: 1, longa: 1.45 }[G.settings.dist] || 1);
-  scene.fog.near = U.lerp(90, 380, high) * fogK; scene.fog.far = U.lerp(520, 1400, high) * fogK;
+  const fogK = (G.settings.quality === 'baixa' ? 0.6 : 1) * ({ curta: 0.6, normal: 1, longa: 1.45 }[G.settings.dist] || 1) * (G.perfK ? G.perfK.dist : 1);
+  scene.fog.near = U.lerp(90, 380, high) * fogK; scene.fog.far = U.lerp(520, 1400, high) * fogK; W.viewFar = scene.fog.far;
   const fc = p.phase === 'ground' ? p.pos : camera.position;
   sun.position.copy(fc).addScaledVector(G.sunDir, 70);
   sun.target.position.copy(fc);
@@ -379,7 +379,7 @@ function menuCamera(dt) {
   if (Math.abs(LOB.shiftCur) > 0.002 && !portrait) camera.setViewOffset(w, h, -LOB.shiftCur * w, 0, w, h);
   else if (camera.view && camera.view.enabled) camera.clearViewOffset();
   sun.position.copy(s.pos).addScaledVector(G.sunDir, 70); sun.target.position.copy(s.pos);
-  scene.fog.near = 200; scene.fog.far = 1100; if (camera.far !== 1500) { camera.far = 1500; camera.updateProjectionMatrix(); }
+  scene.fog.near = 200; scene.fog.far = 1100; W.viewFar = 1100; if (camera.far !== 1500) { camera.far = 1500; camera.updateProjectionMatrix(); }
   // avião sobrevoando a ilha
   const t = G.menuT * 0.12, R = 230;
   planeObj.visible = true;
@@ -527,10 +527,6 @@ function updateHUD(dt) {
     H.hurtArrow.style.opacity = Math.min(1, G.vignette * 2).toFixed(2);
     H.hurtArrow.style.transform = 'translate(-50%,-50%) rotate(' + (-rel) + 'rad) translateY(-120px)';
   } else H.hurtArrow.style.opacity = 0;
-  if (G.settings.fps) {
-    G.fpsAcc = (G.fpsAcc || 0) + dt; G.fpsN = (G.fpsN || 0) + 1;
-    if (G.fpsAcc > 0.5) { H.fps.textContent = Math.round(G.fpsN / G.fpsAcc) + ' FPS'; G.fpsAcc = 0; G.fpsN = 0; }
-  }
   G.mmT = (G.mmT || 0) - dt;
   if (G.mmT <= 0) { G.mmT = 0.1; drawMinimap(); }
   const bc = G.settings.fx === 'bodycam';
@@ -1072,13 +1068,14 @@ const SETTINGS_UI = {
     { k: 'sens4x', label: 'Luneta 4x (precisão)', type: 'range', min: 0.1, max: 3, step: 0.05, show: v => Math.round(v * 100) + '%' },
   ],
   graficos: [
-    { k: 'quality', label: 'Qualidade gráfica', type: 'seg', opts: [['baixa', 'Baixa'], ['media', 'Média'], ['alta', 'Alta'], ['ultra', 'Ultra (PC)']] },
+    { k: 'quality', label: 'Gráficos (Desempenho = mais fluido, padrão em celular fraco)', type: 'seg', opts: [['baixa', 'Desempenho'], ['media', 'Equilibrado'], ['alta', 'Qualidade'], ['ultra', 'Ultra (PC)']] },
+    { k: 'fpsCap', label: 'Limite de quadros (FPS)', type: 'seg', opts: [[30, '30'], [60, '60'], [240, 'Máximo da tela']] },
     { k: 'fx', label: 'Estilo da imagem', type: 'seg', opts: [['normal', 'Normal'], ['bodycam', 'Bodycam']] },
     { k: 'cine', label: 'Filtro cinematográfico (brilho, cor e nitidez; no Ultra fica sempre ligado)', type: 'toggle' },
     { k: 'shadows', label: 'Sombras', type: 'toggle' },
     { k: 'dist', label: 'Distância de visão', type: 'seg', opts: [['curta', 'Curta'], ['normal', 'Normal'], ['longa', 'Longa']] },
-    { k: 'dynRes', label: 'Resolução automática (evita travar)', type: 'toggle' },
-    { k: 'fps', label: 'Mostrar FPS', type: 'toggle' },
+    { k: 'dynRes', label: 'Ajuste automático de desempenho (resolução, sombras, partículas e distância quando o FPS cai)', type: 'toggle' },
+    { k: 'perfMon', label: 'Monitor de desempenho (FPS, ms, resolução, desenhos)', type: 'toggle' },
   ],
   controles: [
     { k: 'look', label: 'Câmera', type: 'seg', opts: [['tp', '3ª pessoa'], ['fp', '1ª pessoa (bodycam)']] },
@@ -1121,9 +1118,10 @@ function renderSettings() {
     else if (o.type === 'range') el.addEventListener('input', () => { S[o.k] = +el.value; el.nextSibling.textContent = o.show(S[o.k]); applySettings(); G.saveSettings(); });
     else if (o.type === 'toggle') el.addEventListener('click', () => { S[o.k] = !S[o.k]; el.classList.toggle('on', S[o.k]); applySettings(); G.saveSettings(); SND.play('ui'); });
     else if (o.type === 'seg') el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-      if (S[o.k] === b.dataset.v) return;
-      S[o.k] = b.dataset.v; G.saveSettings();
-      if (o.k === 'quality') { applyQuality(); notify('info', 'Qualidade ' + b.textContent.toUpperCase() + ' aplicada. Texturas e grama mudam quando abrir o jogo de novo.'); }
+      const v = typeof o.opts[0][0] === 'number' ? +b.dataset.v : b.dataset.v;
+      if (S[o.k] === v) return;
+      S[o.k] = v; G.saveSettings();
+      if (o.k === 'quality') { applyQuality(); notify('info', 'Gráficos ' + b.textContent.toUpperCase() + ' aplicados. Texturas, materiais e grama mudam quando abrir o jogo de novo.'); }
       applySettings(); renderSettings();
     }));
     else {
@@ -1215,7 +1213,6 @@ function applySettings() {
   if (SND.lobbySrc && SND.lobbySrc.gainNode) SND.lobbySrc.gainNode.gain.value = 0.45 * SND.musVol / 0.7 * (SND.vol === undefined ? 1 : SND.vol);
   if (typeof applyQuality === 'function' && typeof renderer !== 'undefined' && renderer) applyQuality();
   SND.music(S.music && (G.state === 'menu' || G.state === 'lobby'));
-  $('fps').classList.toggle('hidden', !S.fps);
   document.documentElement.style.setProperty('--btn', S.btnSize);
   document.documentElement.style.setProperty('--btnA', S.btnAlpha);
 }
@@ -1486,31 +1483,82 @@ function tick(dt) {
 }
 
 const clock = new THREE.Clock();
-// resolução dinâmica: se o FPS cai, a imagem fica um pouco menor; quando sobra fôlego, volta
-const PERF = { t: 0, n: 0, last: 0, fps: 60, sh: 0, slow: 0 };
+// ------------------------------------------------------------------ gerente de desempenho
+// Mede o tempo real de cada quadro. Se o FPS cai abaixo da meta, desce um nível (resolução, depois sombras,
+// partículas, distância de visão e grama); se sobra fôlego por um tempo, sobe de volta um nível por vez.
+// Nunca mexe em mira, dano, movimento ou física: só no que é desenhado.
+const PERF = { t: 0, n: 0, last: 0, fps: 60, ms: 16.7, work: 0, worst: 0, sh: 0, slow: 0, good: 0, lvl: 0, max: 7, hist: new Float32Array(120), hi: 0 };
+const PERF_LV = [
+  // resolução, sombra a cada N quadros, partículas, distância de visão, distância do detalhe, grama
+  { res: 1, sh: 1, fx: 1, dist: 1, lod: 1, grass: 1 },
+  { res: 0.9, sh: 1, fx: 1, dist: 1, lod: 1, grass: 1 },
+  { res: 0.82, sh: 2, fx: 1, dist: 1, lod: 1, grass: 1 },
+  { res: 0.76, sh: 2, fx: 0.7, dist: 1, lod: 0.8, grass: 1 },
+  { res: 0.76, sh: 3, fx: 0.55, dist: 0.85, lod: 0.7, grass: 0.8 },
+  { res: 0.7, sh: 3, fx: 0.45, dist: 0.75, lod: 0.6, grass: 0.65 },
+  { res: 0.66, sh: 4, fx: 0.4, dist: 0.68, lod: 0.5, grass: 0.5 },
+  { res: 0.62, sh: 4, fx: 0.35, dist: 0.6, lod: 0.45, grass: 0.4 },
+];
+PERF.NAMES = { baixa: 'Desempenho', media: 'Equilibrado', alta: 'Qualidade', ultra: 'Ultra' };
+function perfLevel(l) {
+  l = U.clamp(l, 0, PERF.max); PERF.lvl = l;
+  const L = PERF_LV[l];
+  G.perfK = L;
+  if (typeof FX !== 'undefined') FX.density = L.fx;
+  if (renderer && G.dprScale !== L.res) { G.dprScale = L.res; renderer.setPixelRatio(G.baseDPR * L.res); renderer.setSize(window.innerWidth, window.innerHeight, false); }
+  W.lodK = L.lod;
+  if (W.grassK !== L.grass) { W.grassK = L.grass; if (W.grassCenter) W.grassCenter.x = 1e9; }
+}
 function adaptQuality(raw) {
   PERF.t += raw; PERF.n++;
-  if (PERF.t < 2) return;
+  if (PERF.t < 1.5) return;
   PERF.fps = PERF.n / PERF.t; PERF.t = 0; PERF.n = 0;
   if (G.state !== 'play') return;
-  let s = G.dprScale || 1;
-  if (!G.settings.dynRes) s = 1.25; // força voltar ao normal abaixo
-  if (PERF.fps < 40 && s > 0.75) s = Math.max(0.75, s - 0.08);
-  else if (PERF.fps > 56 && s < 1) s = Math.min(1, s + 0.06);
-  if (s > 1) s = 1;
-  if (s !== G.dprScale) { G.dprScale = s; renderer.setPixelRatio(G.baseDPR * s); renderer.setSize(window.innerWidth, window.innerHeight, false); }
-  // mesmo na menor resolução continua travando: na próxima vez o jogo abre em qualidade baixa
-  PERF.slow = s <= 0.75 && PERF.fps < 28 ? PERF.slow + 1 : 0;
-  if (PERF.slow >= 4 && G.settings.quality !== 'baixa' && G.settings.dynRes) {
+  if (!G.settings.dynRes) { if (PERF.lvl) perfLevel(0); return; }
+  const target = Math.min(G.settings.fpsCap || 60, 60);
+  if (PERF.fps < target * 0.8) { PERF.good = 0; if (PERF.lvl < PERF.max) perfLevel(PERF.lvl + 1); }
+  else if (PERF.fps > target * 0.94) { if (++PERF.good >= 3 && PERF.lvl > 0) { PERF.good = 0; perfLevel(PERF.lvl - 1); } }
+  else PERF.good = 0;
+  // no nível mais leve e ainda travando: na próxima vez o jogo abre no modo Desempenho
+  PERF.slow = PERF.lvl >= PERF.max && PERF.fps < target * 0.5 ? PERF.slow + 1 : 0;
+  if (PERF.slow >= 4 && G.settings.quality !== 'baixa') {
     G.settings.quality = 'baixa'; G.saveSettings(); PERF.slow = 0; applyQuality();
-    notify('info', 'O celular estava travando: a qualidade foi para BAIXA');
+    notify('info', 'O aparelho estava travando: gráficos no modo DESEMPENHO');
   }
+}
+// monitor de desempenho (valores medidos de verdade, não estimados)
+function perfMonitor(now, frameMs) {
+  const on = !!(G.settings.perfMon || G.settings.fps), el = H.perfMon || (H.perfMon = $('perfMon'));
+  if (!el) return;
+  if (el.classList.contains('hidden') === on) el.classList.toggle('hidden', !on);
+  if (!on) return;
+  PERF.hist[PERF.hi = (PERF.hi + 1) % PERF.hist.length] = frameMs;
+  if (now - (PERF.monT || 0) < 500) return;
+  PERF.monT = now;
+  const h = Array.from(PERF.hist).filter(x => x > 0).sort((a, b) => a - b);
+  if (!h.length) return;
+  const med = h[h.length >> 1], p95 = h[Math.min(h.length - 1, Math.floor(h.length * 0.95))];
+  const fps = 1000 / med, cap = G.settings.fpsCap || 60, target = Math.min(cap, 60);
+  const st = fps >= target * 0.92 ? ['Estável', 'ok'] : fps >= target * 0.7 ? ['Oscilando', 'mid'] : ['Pesado', 'bad'];
+  const c = renderer.domElement, info = renderer.info.render;
+  el.className = 'pm ' + st[1];
+  el.innerHTML = '<b>' + Math.round(fps) + ' FPS</b> · ' + med.toFixed(1) + ' ms (pior ' + p95.toFixed(0) + ' ms) · CPU ' + PERF.work.toFixed(1) + ' ms<br>' +
+    (PERF.NAMES[G.settings.quality] || G.settings.quality) + ' · ' + c.width + '×' + c.height + ' (' + Math.round((G.dprScale || 1) * 100) + '%) · ' + info.calls + ' desenhos · ' + Math.round(info.triangles / 1000) + ' mil triâng.<br>' +
+    'Ajuste automático: nível ' + PERF.lvl + '/' + PERF.max + (G.settings.dynRes ? '' : ' (desligado)') + ' · <i>' + st[0] + '</i>';
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  // no máximo 60 quadros por segundo (telas de 90/120 Hz gastam bateria à toa)
-  if (now && PERF.last && now - PERF.last < 15.5) return;
-  PERF.last = now || 0;
+  // limite de quadros (30, 60 ou o da tela). A cadência é mantida somando o intervalo, então em telas de
+  // 90 Hz o jogo roda a 60 (antes descartava quadro de mais e ficava em 45).
+  const cap = G.settings.fpsCap || 60;
+  if (now && cap < 200) {
+    const iv = 1000 / cap;
+    if (PERF.last && now - PERF.last < iv - 2) return;
+    PERF.last = PERF.last && now - PERF.last < iv * 2 ? PERF.last + iv : now;
+  }
+  const t0 = performance.now();
+  if (PERF.prev) perfMonitor(t0, t0 - PERF.prev);
+  PERF.prev = t0;
   const raw = clock.getDelta();
   const dt = Math.min(raw, 0.05);
   const micB = H.mic || (H.mic = $('btnMic')), micV = G.state === 'play' && NET.on();
@@ -1531,7 +1579,7 @@ function frame(now) {
   if (G.state === 'play') updateHUD(dt);
   const bodycam = G.settings.fx === 'bodycam', cine = !bodycam && (G.settings.quality === 'ultra' || !!G.settings.cine);
   if (bodycam || cine) POST.begin(renderer);
-  if (isTouch && renderer.shadowMap.enabled) { PERF.sh = (PERF.sh + 1) % 2; if (!PERF.sh) renderer.shadowMap.needsUpdate = true; }
+  if (renderer.shadowMap.enabled && !renderer.shadowMap.autoUpdate) { const every = Math.max(isTouch ? 2 : 1, G.perfK ? G.perfK.sh : 1); PERF.sh = (PERF.sh + 1) % every; if (!PERF.sh) renderer.shadowMap.needsUpdate = true; }
   if (SND.ctx && G.state === 'play') SND.listen(camera);
   renderer.render(scene, camera);
   // a arma da mira (1ª pessoa) só aparece dentro da partida
@@ -1543,6 +1591,7 @@ function frame(now) {
     renderer.autoClear = true;
   }
   if (bodycam || cine) POST.end(renderer, performance.now() / 1000, cine);
+  PERF.work = PERF.work * 0.9 + (performance.now() - t0) * 0.1;
 }
 
 // ------------------------------------------------------------------ carregamento

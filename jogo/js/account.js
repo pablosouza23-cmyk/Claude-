@@ -417,7 +417,9 @@ CLOUD.watch = function (user) {
 // ---------- servidor do jogo (/api/contas) ----------
 // Com o jogo hospedado junto com o servidor das contas, elas ficam no servidor: login de qualquer celular, painel do dono com as contas
 // de todo mundo e correio entre aparelhos. Sem servidor (arquivo, GitHub Pages) tudo continua no aparelho.
-const SRV = { url: '/api/contas', on: false, tok: null, user: null, KEY: 'battleIsland.srv', last: '', busy: false, status: 'off' };
+// servidor das contas: o do mesmo site (/api/contas) ou o configurado em js/config.js (função "contas" no Supabase)
+const BI_CFG = (typeof window !== 'undefined' && window.BI_CONFIG) || {};
+const SRV = { url: BI_CFG.apiUrl || '/api/contas', ext: !!BI_CFG.apiUrl, on: false, tok: null, user: null, KEY: 'battleIsland.srv', last: '', busy: false, status: 'off' };
 const SRV_ERR = { bad_user: 'Usuário: 3 a 16 letras minúsculas, números, _ ou .', short_pass: 'A senha precisa de pelo menos 4 caracteres.', exists: 'Esse usuário já existe. Toque em ENTRAR.',
   not_found: 'Usuário não encontrado. Confira o nome ou crie a conta.', bad_pass: 'Senha incorreta. Toque no olho para ver o que está digitando. Esqueceu? Peça ao dono do jogo para trocar.',
   session: 'Sua sessão expirou. Entre de novo.', code_expired: 'Esse código já venceu.', not_allowed: 'Este código é exclusivo de uma conta autorizada pelo dono do jogo. Sua conta não tem permissão para resgatá-lo.', bad_role: 'Cargo inválido.', bad_code: 'Código inválido. Confira as letras e os números.', code_used: 'Você já resgatou esse código.',
@@ -430,11 +432,13 @@ SRV.WHY = {
   erro: 'o servidor das contas deu erro. Confira os registros (logs) da hospedagem.',
 };
 SRV.msg = (e) => e && e.localMsg ? e.localMsg : SRV_ERR[e && e.code] || 'Sem conexão com o servidor do jogo. Tente de novo.';
+// cabeçalhos: a chave pública do Supabase (anon) quando o servidor é a função de borda
+SRV.headers = () => BI_CFG.anonKey ? { 'content-type': 'application/json', apikey: BI_CFG.anonKey, authorization: 'Bearer ' + BI_CFG.anonKey } : { 'content-type': 'application/json' };
 SRV.call = async function (body, ms) {
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const to = setTimeout(() => { if (ctl) ctl.abort(); }, ms || 15000);
   try {
-    const r = await fetch(SRV.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined, cache: 'no-store' });
+    const r = await fetch(SRV.url, { method: 'POST', headers: SRV.headers(), body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined, cache: 'no-store' });
     let j = null;
     try { j = await r.json(); } catch (e) { /* não é o servidor do jogo */ }
     if (!j) throw { code: 'http', status: r.status };
@@ -445,7 +449,7 @@ SRV.call = async function (body, ms) {
 SRV.init = async function () {
   // motivo quando o servidor não liga (aparece no painel do dono e no perfil)
   if (!/^https?:$/.test(location.protocol)) { SRV.why = 'arquivo'; return false; }
-  if (/claude\.ai|claudeusercontent/.test(location.host)) { SRV.why = 'claude'; return false; }
+  if (!SRV.ext && /claude\.ai|claudeusercontent/.test(location.host)) { SRV.why = 'claude'; return false; }
   for (let i = 0; i < 2 && !SRV.on; i++) {
     try { const j = await SRV.call({ op: 'ping' }, 15000); SRV.on = j.app === 'battle-island'; if (!SRV.on) SRV.why = 'semFuncao'; }
     catch (e) { SRV.on = false; SRV.why = e && (e.status === 404 || e.status === 405 || e.code === 'http') ? 'semFuncao' : e && e.status >= 500 ? 'erro' : 'rede'; if (SRV.why === 'semFuncao') break; }
@@ -503,7 +507,7 @@ SRV.flushNow = function () {
   if (!SRV.on || !SRV.tok || !ACC.p || ACC.user !== SRV.user) return;
   const js = JSON.stringify(ACC.p);
   if (js === SRV.last) return;
-  try { fetch(SRV.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'save', u: SRV.user, tok: SRV.tok, p: ACC.p }), keepalive: js.length < 60000 }).then(r => { if (r.ok) SRV.last = js; }, () => {}); } catch (e) { /* tenta de novo depois */ }
+  try { fetch(SRV.url, { method: 'POST', headers: SRV.headers(), body: JSON.stringify({ op: 'save', u: SRV.user, tok: SRV.tok, p: ACC.p }), keepalive: js.length < 60000 }).then(r => { if (r.ok) SRV.last = js; }, () => {}); } catch (e) { /* tenta de novo depois */ }
 };
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') SRV.flushNow(); });

@@ -1,7 +1,12 @@
-# Battle Island na Netlify. Se o site vier do repositório inteiro, use "Base directory" = jogo.
+# Battle Island na Netlify: publica esta pasta e cria o servidor das contas (netlify/functions/contas.mjs → /api/contas,
+# guardado no Netlify Blobs). Se o site vier do repositório inteiro, use "Base directory" = jogo.
 [build]
   publish = "."
   command = "node tools/netlify-config.mjs"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
 
 # o service worker e a página sempre conferem se há versão nova
 [[headers]]
@@ -26,9 +31,3 @@
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
-
-# links de sala (?sala=CÓDIGO) e qualquer caminho desconhecido abrem o jogo
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200

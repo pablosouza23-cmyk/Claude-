@@ -65,24 +65,7 @@ function makeStore() {
   };
 }
 
-// validação no servidor do progresso que o celular manda: nada diminui e nada sobe mais rápido do que dá para jogar
 const n = (v: unknown) => Math.max(0, Math.floor(Number(v) || 0));
-function sanitize(old: any, p: any, lastMs: number) {
-  if (!old || !p || typeof p !== 'object') return;
-  const min = Math.max(0, (Date.now() - (lastMs || 0)) / 60000);
-  const os = old.stats || {}, s = (p.stats = p.stats && typeof p.stats === 'object' ? p.stats : {});
-  const cap = (k: string, per: number, base: number) => { const o = n(os[k]); s[k] = Math.min(Math.max(n(s[k]), o), o + Math.ceil(base + per * min)); };
-  cap('matches', 1, 1);       // no máximo ~1 partida por minuto
-  cap('wins', 0.5, 1);
-  cap('top5', 1, 1);
-  cap('kills', 25, 50);       // abates por minuto jogado
-  cap('dmg', 6000, 12000);
-  s.best = Math.min(n(s.best), 99);
-  if (s.wk && typeof s.wk === 'object') for (const w of Object.keys(s.wk)) s.wk[w] = Math.min(n(s.wk[w]), s.kills);
-  const ol = Math.max(1, n(old.level)), maxL = ol + 2 + Math.floor(min / 3);
-  p.level = Math.min(Math.max(1, n(p.level) || 1), maxL, 999);
-  p.xp = n(p.xp);
-}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -99,7 +82,6 @@ Deno.serve(async (req) => {
     let before: any = null;
     if (body && body.op === 'save' && body.u) {
       before = await store.get('u:' + String(body.u).trim().toLowerCase());
-      if (before && before.p && body.p) sanitize(before.p, body.p, before.upd);
     }
     const r = await handle(body, store, {
       ownerHash: Deno.env.get('OWNER_HASH') || undefined,

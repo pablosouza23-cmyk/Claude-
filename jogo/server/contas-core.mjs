@@ -116,6 +116,24 @@ async function pushInbox(store, u, item) {
   if (box.items.length > 200) box.items = box.items.slice(-200);
   await store.setJSON('in:' + u, box);
 }
+// validação do progresso que o celular manda: nada diminui e nada sobe mais rápido do que dá para jogar
+const nn = (v) => Math.max(0, Math.floor(Number(v) || 0));
+export function sanitizeProgress(old, p, lastMs) {
+  if (!old || !p || typeof p !== 'object') return;
+  const min = Math.max(0, (Date.now() - (lastMs || 0)) / 60000);
+  const os = old.stats || {}, s = (p.stats = p.stats && typeof p.stats === 'object' ? p.stats : {});
+  const cap = (k, per, base) => { const o = nn(os[k]); s[k] = Math.min(Math.max(nn(s[k]), o), o + Math.ceil(base + per * min)); };
+  cap('matches', 1, 1);       // no máximo ~1 partida por minuto
+  cap('wins', 0.5, 1);
+  cap('top5', 1, 1);
+  cap('kills', 25, 50);       // abates por minuto jogado
+  cap('dmg', 6000, 12000);
+  s.best = Math.min(nn(s.best), 99);
+  if (s.wk && typeof s.wk === 'object') for (const w of Object.keys(s.wk)) s.wk[w] = Math.min(nn(s.wk[w]), s.kills);
+  const ol = Math.max(1, nn(old.level)), maxL = ol + 2 + Math.floor(min / 3);
+  p.level = Math.min(Math.max(1, nn(p.level) || 1), maxL, 999);
+  p.xp = nn(p.xp);
+}
 function validProfile(p) {
   if (!p || typeof p !== 'object' || Array.isArray(p)) return false;
   return JSON.stringify(p).length <= MAX_PROFILE;
@@ -230,6 +248,7 @@ export async function handle(body, store, opts) {
       if (!a) return fail(401, 'session');
       if (!validProfile(body.p)) return fail(400, 'bad_profile');
       const p = body.p;
+      sanitizeProgress(a.rec.p, p, a.rec.upd);
       // o ID só muda pelo dono (ou pela lista de IDs especiais do jogo, que chega como ID curto)
       if (String(p.id) !== String(a.rec.p.id) && (!/^\d{1,10}$/.test(String(p.id)) || await idTaken(store, String(p.id), a.u))) p.id = a.rec.p.id;
       // gemas só sobem com Pix confirmado, correio do dono ou o prêmio de nível (+10 a cada 5 níveis)

@@ -21,9 +21,10 @@ WPN.DEF = {
   FUTURISTA: { name: 'Fuzil Futurista', short: 'FUTURISTA', rarity: 'lendario', type: 'rifle', dmg: 38, head: 60, cd: 0.1, mag: 30, res: 120, spread: 0.009, range: 170, sight: 'diamond', zoom: 1.7, icon: 'future', glow: 0x39b6ff, desc: 'Tecnologia de ponta para o campo de batalha.' },
   BLASTER: { name: 'Blaster Experimental', short: 'BLASTER', rarity: 'epico', type: 'blaster', dmg: 70, head: 90, cd: 0.6, mag: 6, res: 24, spread: 0.006, range: 120, sight: 'orange', zoom: 1.4, icon: 'blaster', glow: 0xff8a1c, splash: 2.6, desc: 'Projetado com tecnologia desconhecida.' },
   REVOLVER: { name: 'Revólver', short: 'REVÓLVER', rarity: 'raro', type: 'pistol', dmg: 55, head: 95, cd: 0.5, mag: 6, res: 24, spread: 0.008, range: 110, sight: 'iron2', zoom: 1.3, icon: 'revolver', secondary: true, desc: 'Poder, precisão e estilo clássico.' },
+  MAC10: { name: 'MAC-10', short: 'MAC-10', rarity: 'raro', type: 'smg', dmg: 21, head: 33, cd: 0.056, mag: 32, res: 128, spread: 0.02, range: 70, sight: 'reddot', zoom: 1.25, icon: 'smg', desc: 'Compacta e com cadência altíssima: esvazia o carregador em segundos. Mortal de perto.' },
   CARABINA: { name: 'Carabina Tática', short: 'CARABINA', rarity: 'lendario', type: 'rifle', dmg: 38, head: 62, cd: 0.095, mag: 40, res: 160, spread: 0.009, range: 170, sight: 'brackets', zoom: 1.8, icon: 'rifle', desc: 'Moderna, versátil e pronta para qualquer situação.' },
 };
-WPN.ORDER = ['FUZIL', 'SMG', 'PRECISAO', 'ESCOPETA', 'PISTOLA', 'METRALHADORA', 'FUTURISTA', 'BLASTER', 'REVOLVER', 'CARABINA'];
+WPN.ORDER = ['FUZIL', 'SMG', 'PRECISAO', 'ESCOPETA', 'PISTOLA', 'METRALHADORA', 'FUTURISTA', 'BLASTER', 'REVOLVER', 'CARABINA', 'MAC10'];
 WPN.PRIMARY = WPN.ORDER.filter(k => !WPN.DEF[k].secondary);
 // chance de aparecer no chão
 WPN.WEIGHT = { comum: 10, raro: 5, epico: 2.2, lendario: 0.9 };
@@ -46,14 +47,17 @@ WPN.ICON = {
 // ---------- modelos 3D (Ultimate Gun Pack da Quaternius, CC0; convertidos no Blender) ----------
 // frações medidas no modelo: [de trás para frente, de baixo para cima]
 // grip = mão direita no cabo, fore = mão de apoio, top = onde a mira vai montada, sight = mira já do modelo
+// hd = arma texturizada do WeaponsPack (CC0, Stein Games; guns_hd.bin + assets/wpn/*.jpg), usada na mão do jogador
+// e na 1ª pessoa; personagens longe e itens no chão continuam com o modelo leve (src)
 WPN.MDL = {
-  FUZIL: { src: 'AssaultRifle_2', len: 0.88, grip: [0.30, 0.57], fore: [0.67, 0.80], top: [0.45, 0.94], muzzle: 0.84 },
+  FUZIL: { src: 'AssaultRifle_2', hd: 'ak47', hdGrip: [0, -0.06, -0.05], hdFore: 0.62, len: 0.88, grip: [0.30, 0.57], fore: [0.67, 0.80], top: [0.45, 0.94], muzzle: 0.84 },
   CARABINA: { src: 'WP_M4', alt: 'AssaultRifle2_1', len: 0.86, grip: [0.36, 0.42], fore: [0.62, 0.62], top: [0.45, 0.9], muzzle: 0.97 },
-  SMG: { src: 'SubmachineGun_3', len: 0.62, grip: [0.46, 0.54], fore: [0.85, 0.55], top: [0.6, 0.98], muzzle: 0.81 },
-  PRECISAO: { src: 'WP_SNIPER', alt: 'SniperRifle_2', paint: [0x2f4a2a, [[0, 0.58, 0.62]]], len: 1.15, grip: [0.24, 0.45], fore: [0.5, 0.55], sight: [0.33, 0.95], muzzle: 0.98 },
+  SMG: { src: 'SubmachineGun_3', hd: 'mp5', hdLen: 0.68, hdGrip: [0, -0.06, -0.045], hdFore: 0.62, len: 0.62, grip: [0.46, 0.54], fore: [0.85, 0.55], top: [0.6, 0.98], muzzle: 0.81 },
+  PRECISAO: { src: 'WP_SNIPER', hd: 'm700', hdLen: 1.08, hdGrip: [0, -0.06, -0.06], hdFore: 0.5, alt: 'SniperRifle_2', paint: [0x2f4a2a, [[0, 0.58, 0.62]]], len: 1.15, grip: [0.24, 0.45], fore: [0.5, 0.55], sight: [0.33, 0.95], muzzle: 0.98 },
   ESCOPETA: { src: 'WP_SHOTGUN', alt: 'Shotgun_2', paint: [0x8a4a22, [[0, 0.33, 1], [0.5, 0.72, 0.5]]], len: 1.0, grip: [0.22, 0.5], fore: [0.55, 0.55], sight: [0.6, 0.95], muzzle: 0.98 },
   METRALHADORA: { src: 'AssaultRifle2_2', len: 1.0, grip: [0.31, 0.46], fore: [0.67, 0.75], top: [0.45, 0.86], muzzle: 0.76, tint: [0.78, 0.86, 0.66], bipod: [0.9, 0.72] },
   PISTOLA: { src: 'WP_PISTOL', alt: 'Pistol_1', len: 0.2, grip: [0.18, 0.4], sight: [0.1, 0.97], muzzle: 0.98, pistol: true },
+  MAC10: { src: 'SubmachineGun_3', hd: 'mac10', hdLen: 0.3, hdGrip: [0, -0.05, -0.02], hdFore: 0.9, len: 0.5, grip: [0.46, 0.54], fore: [0.85, 0.55], top: [0.6, 0.98], muzzle: 0.81, tint: [0.6, 0.6, 0.62] },
   REVOLVER: { src: 'Revolver_1', len: 0.28, grip: [0.17, 0.56], sight: [0.1, 0.97], muzzle: 0.86, pistol: true },
   FUTURISTA: { src: 'Bullpup_2', len: 0.74, grip: [0.27, 0.48], fore: [0.82, 0.61], top: [0.5, 0.98], muzzle: 0.81, tint: [0.55, 0.7, 1.15], glowLine: [0.3, 0.86, 0.74] },
   BLASTER: { src: 'Bullpup_3', len: 0.75, grip: [0.37, 0.50], fore: [0.68, 0.62], top: [0.5, 0.98], muzzle: 0.88, tint: [0.75, 0.68, 0.62], glowRings: [0.72, 0.95, 0.8] },
@@ -95,6 +99,7 @@ WPN.load = async function () {
     // armas do Weapons_Pack (M4, pistola, escopeta e sniper)
     // só no PC: o celular fica com as armas leves (versão reduzida)
     try { Object.assign(WPN.models, await WPN.loadFile('assets/guns_wp.bin')); if (WPN.modelsLod) Object.assign(WPN.modelsLod, await WPN.loadFile('assets/guns_wp_lod.bin')); } catch (e) { console.warn('pacote de armas indisponível', e); }
+    try { WPN.hd = await WPN.loadHD('assets/guns_hd.bin'); for (const k in WPN.hd) WPN.hdMat(k); } catch (e) { WPN.hd = null; console.warn('armas texturizadas indisponíveis', e); }
     WPN.cache = {};
   } catch (e) { console.warn('armas 3D indisponíveis, usando modelos simples', e); }
 };
@@ -128,17 +133,70 @@ WPN.loadFile = async function (path) {
   }
 };
 
+// armas texturizadas: já vêm no espaço do jogo (metros, cano em +Z, cima +Y, gatilho na origem)
+WPN.loadHD = async function (path) {
+  const r = await fetch(CH.url(path));
+  if (!r.ok) throw new Error('sem ' + path);
+  const buf = await r.arrayBuffer(), dv = new DataView(buf), hl = dv.getUint32(4, true);
+  const H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl)).trim()), base = 8 + hl, out = {};
+  for (const k in H.models) {
+    const e = H.models[k], g = new THREE.BufferGeometry();
+    const n = new Int16Array(buf, base + e.nor, e.v * 3), N = new Float32Array(e.v * 3);
+    for (let i = 0; i < N.length; i++) N[i] = n[i] / 32767;
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf, base + e.pos, e.v * 3).slice(), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    if (e.uv >= 0) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(buf, base + e.uv, e.v * 2).slice(), 2));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(e.v * 3).fill(1), 3));
+    g.setIndex(new THREE.BufferAttribute(e.big ? new Uint32Array(buf, base + e.idx, e.i).slice() : new Uint16Array(buf, base + e.idx, e.i).slice(), 1));
+    g.computeBoundingBox();
+    const key = k.replace(/_brass$/, '');
+    out[key] = out[key] || {};
+    if (/_brass$/.test(k)) out[key].brass = g; else { out[key].g = g; out[key].pts = e.pts; }
+  }
+  return out;
+};
+// material PBR da arma texturizada: cor, relevo (normal) e oclusão/rugosidade/metal num mapa só (ORM)
+WPN._hdm = {};
+WPN.hdMat = function (key) {
+  if (WPN._hdm[key]) return WPN._hdm[key];
+  const q = G.settings.quality, big = !isTouch && (q === 'alta' || q === 'ultra'), L = new THREE.TextureLoader();
+  const tex = (name, srgb, fallback) => {
+    const path = 'assets/wpn/' + key + '_' + name + '.jpg';
+    const url = window.ASSETS && !window.ASSETS[path] && fallback ? CH.url('assets/wpn/' + key + '_' + fallback + '.jpg') : CH.url(path);
+    const t = L.load(url, undefined, undefined, () => { if (fallback) t.image = undefined; });
+    t.flipY = true; t.anisotropy = TX.aniso || 4; t.wrapS = t.wrapT = THREE.RepeatWrapping; // as UVs do modelo ficam em quadros deslocados (0–2, 3–4)
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  const orm = tex('orm1k');
+  const o = { map: tex(big ? 'c2k' : 'c1k', true, big ? 'c1k' : null), roughnessMap: orm, metalnessMap: orm, aoMap: orm, aoMapIntensity: 0.9,
+    roughness: 1, metalness: 1, envMap: WPN.studioEnv(), envMapIntensity: 1.1 };
+  if (q !== 'baixa') { o.normalMap = tex('n1k'); o.normalScale = new THREE.Vector2(1, -1); }
+  const m = U.LITE ? U.liteMat(o) : new THREE.MeshStandardMaterial(o);
+  m.name = 'wpn_' + key;
+  return (WPN._hdm[key] = m);
+};
+// material de uma arma montada: a parte texturizada (grupo 0) usa o PBR próprio; mira e acessórios, o material normal
+WPN.matFor = function (p, base) { return p && p.hd ? [WPN.hdMat(p.hd), base] : base; };
+
 WPN.buildModel = function (id, lod) {
-  const cfg = WPN.MDL[id], def = WPN.DEF[id];
+  let cfg = WPN.MDL[id];
+  const def = WPN.DEF[id];
   const lib = lod && WPN.modelsLod ? WPN.modelsLod : WPN.models;
-  const src = lib[cfg.src] || WPN.models[cfg.src] || lib[cfg.alt] || WPN.models[cfg.alt];
+  const hd = !lod && cfg.hd && WPN.hd && WPN.hd[cfg.hd] && WPN.hd[cfg.hd].g ? WPN.hd[cfg.hd] : null;
+  const src = hd ? hd.g : lib[cfg.src] || WPN.models[cfg.src] || lib[cfg.alt] || WPN.models[cfg.alt];
   const bb = src.boundingBox;
-  const L = bb.max.z - bb.min.z, Hh = bb.max.y - bb.min.y, s = cfg.len / L;
-  const at = (f) => new THREE.Vector3(0, (bb.min.y + f[1] * Hh) * s, (bb.min.z + f[0] * L) * s);
+  const L = bb.max.z - bb.min.z, Hh = bb.max.y - bb.min.y, s = (hd ? cfg.hdLen || cfg.len : cfg.len) / L;
+  // pontos da arma texturizada vêm dos ossos do modelo (gatilho, boca do cano, trilho da mira, alça de mira)
+  const at = (f) => hd && f.length === 3 ? new THREE.Vector3(f[0] * s, f[1] * s, f[2] * s) : new THREE.Vector3(0, (bb.min.y + f[1] * Hh) * s, (bb.min.z + f[0] * L) * s);
   const gripZ = cfg.pistol ? -0.03 : -0.1;
-  const g0 = at(cfg.grip);
-  const off = new THREE.Vector3(-(bb.min.x + bb.max.x) / 2 * s, -0.06 - g0.y, gripZ - g0.z);
+  const g0 = hd ? new THREE.Vector3(cfg.hdGrip[0], cfg.hdGrip[1], cfg.hdGrip[2]) : at(cfg.grip);
+  const off = new THREE.Vector3(hd ? 0 : -(bb.min.x + bb.max.x) / 2 * s, -0.06 - g0.y, gripZ - g0.z);
   const pt = f => at(f).add(off);
+  if (hd) {
+    const P = hd.pts, mz = P.muzzle;
+    cfg = Object.assign({}, cfg, { top: P.scope, sight: def.sight === 'iron' || def.sight === 'pistol' ? P.sight : null, fore: [0, mz[1] * 0.35 - 0.03 / s, mz[2] * cfg.hdFore], tint: null, paint: null });
+  }
   const m = new THREE.Matrix4().makeTranslation(off.x, off.y, off.z).multiply(new THREE.Matrix4().makeScale(s, s, s));
   const body = src.toNonIndexed();
   body.applyMatrix4(m);
@@ -157,8 +215,10 @@ WPN.buildModel = function (id, lod) {
       if (cfg.paint[1].some(r => f >= r[0] && f <= r[1] && h <= r[2])) c.setXYZ(i, pc.r, pc.g, pc.b);
     }
   }
-  U.projectUV(body, 3.2);
+  if (!hd) U.projectUV(body, 3.2);
   const P = [body], GL = [];
+  // projéteis visíveis da arma texturizada (latão)
+  if (hd && hd.brass) { const br = hd.brass.toNonIndexed(); br.applyMatrix4(m); const c = br.attributes.color, bc = new THREE.Color(0xc79a4a); for (let i = 0; i < c.count; i++) c.setXYZ(i, bc.r, bc.g, bc.b); U.projectUV(br, 3.2); P.push(br); }
   const K = 0x2c2e33, K2 = 0x45484f;
   const add = (geo, c, mm, glow) => { const pp = U.part(geo, c, mm, 'radial', 'gun'); (glow ? GL : P).push(pp.g); };
   const B = (w, h, d, c, x, y, z, rx, ry, rz, glow) => add(new THREE.BoxGeometry(w, h, d), c, U.mat4(x, y, z, rx || 0, ry || 0, rz || 0), glow);
@@ -185,8 +245,21 @@ WPN.buildModel = function (id, lod) {
     add(new THREE.SphereGeometry(0.003, 8, 6), 0xff2a2a, U.mat4(0, cy, z + 0.01), true);
     return cy;
   };
+  // luneta: tubo, campânulas da objetiva e da ocular, torres de ajuste e anéis de fixação
+  const scopeTube = (z, y, frame) => {
+    const r = 0.019, Lt = 0.3, cy = y + 0.045;
+    for (const dz of [-0.06, 0.06]) { B(0.03, 0.03, 0.02, frame, 0, y + 0.015, z + dz); add(new THREE.TorusGeometry(r + 0.003, 0.005, 6, 20), frame, U.mat4(0, cy, z + dz)); }
+    add(new THREE.CylinderGeometry(r, r, Lt, 22, 1, true).rotateX(Math.PI / 2), frame, U.mat4(0, cy, z));
+    add(new THREE.CylinderGeometry(0.03, r, 0.07, 22, 1, true).rotateX(Math.PI / 2), frame, U.mat4(0, cy + 0.004, z + Lt / 2 + 0.03));
+    add(new THREE.CylinderGeometry(r, 0.026, 0.05, 22, 1, true).rotateX(Math.PI / 2), frame, U.mat4(0, cy, z - Lt / 2 - 0.02));
+    add(new THREE.CircleGeometry(0.028, 22), 0x10202e, U.mat4(0, cy + 0.004, z + Lt / 2 + 0.064), true);
+    add(new THREE.CylinderGeometry(0.009, 0.009, 0.018, 12), K2, U.mat4(0, cy + r + 0.008, z));
+    add(new THREE.CylinderGeometry(0.009, 0.009, 0.018, 12).rotateZ(Math.PI / 2), K2, U.mat4(r + 0.008, cy, z));
+    return cy;
+  };
   let sightY, sightZ;
-  if (cfg.sight) { const sp = pt(cfg.sight); sightY = sp.y; sightZ = sp.z; }
+  if (hd && def.sight === 'scope') { const tp = pt(cfg.top); sightY = scopeTube(tp.z + 0.04, tp.y, K); sightZ = tp.z + 0.04; }
+  else if (cfg.sight) { const sp = pt(cfg.sight); sightY = sp.y; sightZ = sp.z; }
   else {
     const tp = pt(cfg.top);
     if (def.sight === 'diamond') {
@@ -218,8 +291,10 @@ WPN.buildModel = function (id, lod) {
     U.projectUV(bp, 3.2);
     P.push(bp);
   }
-  const front = pt([1, cfg.muzzle]);
+  const front = hd ? pt(hd.pts.muzzle) : pt([1, cfg.muzzle]);
   const pair = { g: U.merge(P), glow: GL.length ? U.merge(GL) : null };
+  // grupo 0 = corpo texturizado; grupo 1 = mira, acessórios e projéteis (WPN.matFor escolhe os dois materiais)
+  if (hd) { const nb = body.attributes.position.count; pair.g.addGroup(0, nb, 0); pair.g.addGroup(nb, pair.g.attributes.position.count - nb, 1); pair.hd = cfg.hd; }
   pair.o = pair.g;
   pair.len = front.z; pair.muzzleY = front.y; pair.sightY = sightY; pair.sightZ = sightZ;
   pair.gripZ = gripZ; pair.pistol = !!cfg.pistol;
@@ -571,7 +646,7 @@ WPN.glowMat = function () {
 WPN.mesh = function (id, olThick) {
   const p = WPN.build(id);
   const g = new THREE.Group();
-  const m = new THREE.Mesh(p.g, WPN.gunMat()); m.castShadow = true;
+  const m = new THREE.Mesh(p.g, WPN.matFor(p, WPN.gunMat())); m.castShadow = true;
   g.add(m);
   g.add(new THREE.Mesh(p.o, U.outlineMat(olThick || 0.012)));
   if (p.glow) g.add(new THREE.Mesh(p.glow, WPN.glowMat()));

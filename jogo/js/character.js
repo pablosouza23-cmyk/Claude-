@@ -570,7 +570,7 @@ CH.setGuns = function (ch, inHand, onBack) {
     if (inHand) {
       const p = WPN.build(inHand, !ch.hq);
       ch.gunMesh.geometry = p.g; ch.gunGlow.geometry = p.glow || _emptyGeo; ch.gunGlow.visible = !!p.glow;
-      ch.gunMesh.material = ch.skins && ch.skins[inHand] ? WPN.skinMat(ch.skins[inHand]) : WPN.gunMat();
+      ch.gunMesh.material = ch.skins && ch.skins[inHand] ? WPN.skinMat(ch.skins[inHand]) : WPN.matFor(p, WPN.gunMat());
       ch.muzzle.position.set(0, p.muzzleY !== undefined ? p.muzzleY : 0.03, p.len + 0.02);
       ch.grip = p;
     }

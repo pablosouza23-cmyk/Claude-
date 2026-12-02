@@ -508,6 +508,19 @@ A licença MIT pede que o aviso de copyright vá junto com o jogo. Deixe esta ta
 | `assets/guns.bin` | Os 10 modelos de arma e o bipé |
 | `js/ui.js` | Câmera, HUD, telas, controles, carregamento e laço principal |
 
+## Novidades da v6.1
+
+- **No ar na Netlify:** https://battle-island-jogo.netlify.app — o jogo e o servidor das contas no mesmo site.
+- **Servidor das contas na Netlify** (`netlify/functions/contas.mjs` → `/api/contas`, dados no Netlify Blobs): cadastro e login com senha
+  protegida (scrypt + sal), ID único, perfil, nível, XP, estatísticas, ranking global, correio, códigos e painel do dono.
+  O servidor confere o progresso: abates, vitórias, partidas e nível não sobem além do possível; gemas só com Pix, correio ou prêmio de nível.
+- **Supabase pronto para usar** (`supabase/`): tabelas com RLS, ranking público (`get_leaderboard`) e a mesma lógica numa função de borda.
+  Para trocar: aplique `supabase/migrations/…sql`, publique `supabase/functions/contas` e, na Netlify, defina `BI_API_URL`
+  (URL da função) e `BI_ANON_KEY` (chave pública). O build grava `js/config.js` com esses valores.
+- **Armas realistas texturizadas** (WeaponsPack, CC0, Stein Games): AK-47, MP5, Remington 700 com luneta e a MAC-10 nova.
+- **Desempenho:** LOD automático e descarte pela câmera nos modelos repetidos, modo Desempenho com materiais leves,
+  ajuste automático em 7 níveis, monitor de FPS real e limite de quadros corrigido (telas de 90 Hz rodavam a 45 FPS).
+
 ## Novidades da v6.0
 
 - Som espacial 3D: tiros, passos e explosões dos outros jogadores vêm da direção certa (fone recomendado).

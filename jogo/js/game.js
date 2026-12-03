@@ -1400,13 +1400,24 @@ function updateWaiting(dt) {
   bigText('PARA O AVIÃO!');
 }
 
+const _trl = new V3();
 function updateDrop(dt) {
   const d = G.drop;
   if (G.wait || d.state === 'wait') return;
   d.t += dt;
   d.pos.copy(d.start).addScaledVector(d.dir, d.speed * d.t); d.pos.y = d.alt;
   planeObj.position.copy(d.pos);
+  // balanço leve do avião (turbulência) e rastro de condensação nas pontas das asas
+  planeObj.rotation.z = Math.sin(d.t * 0.55) * 0.045; planeObj.rotation.x = Math.sin(d.t * 0.41 + 1) * 0.018;
+  planeObj.position.y += Math.sin(d.t * 0.7) * 0.6;
   for (const p of planeObj.userData.props) p.rotation.z += dt * 40;
+  if (G.settings.quality !== 'baixa' && (d.trailT = (d.trailT || 0) - dt) <= 0) {
+    d.trailT = 0.06;
+    for (const sx of [-1, 1]) {
+      _trl.set(sx * 15, 2.4, 0.2).applyEuler(planeObj.rotation).add(planeObj.position);
+      FX.smokeP.add(_trl.x, _trl.y, _trl.z, 0xffffff, 0.5, 2.6, 0, 0, 0, 3.2, 0.42, 0, 0);
+    }
+  }
   if (d.state === 'prep') {
     const n = Math.ceil(4 - d.t);
     setText(H.prepNum, 'pn', n > 0 ? String(n) : '');

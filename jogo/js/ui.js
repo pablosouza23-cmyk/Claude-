@@ -220,28 +220,34 @@ function updateCamera(dt) {
   _r.set(Math.cos(G.yaw), 0, -Math.sin(G.yaw));
   const ads = isScoped(p);
   G.ads = ads;
-  if (p.phase === 'plane') {
-    camera.position.copy(G.drop.pos).addScaledVector(_f, -30);
-    camera.position.y += 6;
+  if (p.phase === 'plane' || p.phase === 'fall' || p.phase === 'chute') {
+    // no ar a câmera desliza até a posição nova (sem pulo ao sair do avião ou abrir o paraquedas)
+    let target;
+    if (p.phase === 'plane') target = _cv.copy(G.drop.pos).addScaledVector(_f, -32).add(_m.set(0, 7, 0));
+    else {
+      const dist = p.phase === 'chute' ? 7.5 : 6;
+      target = _cv.set(p.pos.x, p.pos.y + (p.phase === 'chute' ? 2.4 : 1.3), p.pos.z).addScaledVector(_f, -dist);
+      const gy = W.height(target.x, target.z) + 0.5;
+      if (target.y < gy) target.y = gy;
+      fov += 6;
+    }
+    if (G.airCam !== p.phase) { if (!G.airCam) camera.position.copy(target); G.airCam = p.phase; G.airBlend = 0; }
+    G.airBlend = Math.min(1, (G.airBlend || 0) + dt * 1.6);
+    camera.position.lerp(target, G.airBlend >= 1 ? 1 : 1 - Math.exp(-7 * dt));
     camera.rotation.set(G.pitch, G.yaw, 0);
-  } else if (p.phase === 'fall' || p.phase === 'chute') {
-    const dist = p.phase === 'chute' ? 7.5 : 6;
-    const pivot = _o.set(p.pos.x, p.pos.y + (p.phase === 'chute' ? 2.4 : 1.3), p.pos.z);
-    camera.position.copy(pivot).addScaledVector(_f, -dist);
-    const gy = W.height(camera.position.x, camera.position.z) + 0.5;
-    if (camera.position.y < gy) camera.position.y = gy;
-    camera.rotation.set(G.pitch, G.yaw, 0);
-    fov += 6;
   } else if (ads) {
+    G.airCam = null;
     // mira: primeira pessoa pela mira da arma
     const w = curW(p);
     camera.position.set(p.pos.x, p.pos.y + (p.crouch ? 1.08 : 1.56), p.pos.z).addScaledVector(_f, 0.1);
     camera.rotation.set(G.pitch, G.yaw, 0);
     fov = fov / w.zoom;
   } else if (G.settings.look === 'fp') {
+    G.airCam = null;
     bodycamView(p, dt);
     fov = portrait ? 92 : 84;
   } else {
+    G.airCam = null;
     const k = p.aim;
     const inside = W.inHouse(p.pos.x, p.pos.z);
     let dist = U.lerp(portrait ? 4.3 : 3.25, portrait ? 3.2 : 2.45, k);

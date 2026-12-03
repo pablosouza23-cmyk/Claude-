@@ -87,10 +87,10 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 #fps { position: absolute; top: 120px; left: 14px; font-size: 11px; background: rgba(0,0,0,.5); padding: 1px 5px; }
 
 /* salto */
-#prep { position: absolute; left: 0; right: 0; top: 20%; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#prep { position: absolute; left: 0; right: 0; top: 9%; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .prepBand { min-width: min(70vw, 420px); text-align: center; padding: 4px 22px; font-size: 30px; font-weight: 700; letter-spacing: 2px; color: var(--yellow); background: var(--panel); border: 1px solid var(--line); }
 .prepSub { font-size: 13px; }
-#prepNum { font-size: 90px; font-weight: 700; line-height: 1.05; min-height: 96px; -webkit-text-stroke: 2px #0b1220; }
+#prepNum { font-size: 54px; font-weight: 700; line-height: 1.05; min-height: 58px; -webkit-text-stroke: 2px #0b1220; text-shadow: 0 3px 10px rgba(0,0,0,.45); }
 .prepCap { font-size: 13px; color: var(--muted); margin-top: 12vh; }
 #bigText { position: absolute; left: 50%; top: 26%; transform: translate(-50%, -50%) scale(.6); font-family: var(--logo); font-size: 72px; color: var(--yellow); -webkit-text-stroke: 2px #3a1c00; opacity: 0; transition: opacity .2s, transform .25s; }
 #bigText.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }

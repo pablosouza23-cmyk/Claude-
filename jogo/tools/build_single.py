@@ -25,7 +25,7 @@ for root in ['assets', 'assets/chars', 'assets/chars/tex', 'assets/sfx', 'assets
         assets[p] = 'data:%s;base64,%s' % (mime[os.path.splitext(f)[1]], base64.b64encode(open(p, 'rb').read()).decode())
 def js(n):
     return '<script>\n' + open('js/%s.js' % n, encoding='utf-8').read().replace('</script', '<\\/script') + '\n</script>\n'
-scripts = ''.join(js(n) for n in ['util', 'textures', 'world', 'maps', 'weapons', 'character', 'effects', 'game', 'cs', 'team', 'peerjs.min', 'net', 'post', 'account', 'lobby', 'friends', 'ui'])
+scripts = ''.join(js(n) for n in ['util', 'textures', 'world', 'maps', 'mapas_v7', 'weapons', 'character', 'effects', 'game', 'cs', 'team', 'peerjs.min', 'net', 'post', 'account', 'lobby', 'friends', 'ui'])
 out = '''<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">

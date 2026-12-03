@@ -186,9 +186,9 @@ LOB.renderTop = function () {
   $('lbAvatar').style.backgroundImage = LOB.thumbs[p.skin] ? 'url(' + LOB.thumbs[p.skin] + ')' : '';
   $('lbAvatar').textContent = LOB.thumbs[p.skin] ? '' : p.name.charAt(0).toUpperCase();
   const cs = G.settings.mode === 'cs';
-  $('lbMapName').textContent = cs ? 'CONTRA SQUAD ' + G.settings.csSize + 'x' + G.settings.csSize : (W.mapId === 'arena' ? W.MAPS[G.settings.map || 'ilha'] : W.MAP).name.toUpperCase();
+  $('lbMapName').textContent = cs ? 'CONTRA SQUAD ' + G.settings.csSize + 'x' + G.settings.csSize : (W.mapId === 'arena' ? W.MAPS[G.settings.map || 'sentinela'] : W.MAP).name.toUpperCase();
   $('lbMapLbl').textContent = cs ? 'MODO · ARENA' : 'MAPA · ' + TEAM.label(TEAM.size(G.settings.brTeam || 1));
-  LOB.drawMapThumb($('lbMapCv'), cs ? 'arena' : W.mapId === 'arena' ? (G.settings.map || 'ilha') : W.mapId);
+  LOB.drawMapThumb($('lbMapCv'), cs ? 'arena' : W.mapId === 'arena' ? (G.settings.map || 'sentinela') : W.mapId);
   LOB.renderCur();
 };
 
@@ -1018,7 +1018,7 @@ LOB.openMaps = function () {
   LOB.mpFrom = UI.screen;
   showScreen('mapPickScr');
   const host = !NET.on() || NET.isHost();
-  const inRoom = NET.on(), cur = !inRoom && G.settings.mode === 'cs' ? 'arena' : W.mapId === 'arena' ? (G.settings.map || 'ilha') : W.mapId;
+  const inRoom = NET.on(), cur = !inRoom && G.settings.mode === 'cs' ? 'arena' : W.mapId === 'arena' ? (G.settings.map || 'sentinela') : W.mapId;
   $('mpList').innerHTML = W.MAP_LIST.concat(inRoom ? [] : ['arena']).map(id => {
     const m = W.MAPS[id], sel = id === cur;
     return '<button class="mapOpt' + (sel ? ' on' : '') + '" data-id="' + id + '"' + (host ? '' : ' disabled') + '><canvas width="200" height="200"></canvas><div><b>' + m.name.toUpperCase() + '</b><small>' + m.desc + '</small>' +

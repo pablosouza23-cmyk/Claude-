@@ -152,7 +152,7 @@ NET.cleanLook = function (lk) {
 
 NET.toPid = function (pid, m) { const p = NET.players.find(x => x.pid === pid); if (p && p.conn && p.conn.open) p.conn.send(m); };
 
-NET.roomMsg = () => ({ t: 'room', code: NET.code, ps: NET.players.map(p => [p.pid, p.name, p.av, tierKey(p.vf), p.lk || null, p.conn ? p.conn.peer : (NET.peer && NET.peer.id)]), bots: NET.bots, live: NET.live, map: W.mapId === 'arena' ? (G.settings.map || 'ilha') : W.mapId, gm: NET.gm, gs: NET.gs, bt: NET.bt });
+NET.roomMsg = () => ({ t: 'room', code: NET.code, ps: NET.players.map(p => [p.pid, p.name, p.av, tierKey(p.vf), p.lk || null, p.conn ? p.conn.peer : (NET.peer && NET.peer.id)]), bots: NET.bots, live: NET.live, map: W.mapId === 'arena' ? (G.settings.map || 'sentinela') : W.mapId, gm: NET.gm, gs: NET.gs, bt: NET.bt });
 NET.bcastRoom = function () { if (NET.isHost()) NET.bcast(NET.roomMsg()); VOICE.sync(); };
 
 NET.setAvatar = function (av) {
@@ -171,7 +171,7 @@ NET.hostStart = function () {
   const tm = {};
   NET.players.forEach((p, i) => { tm[p.pid] = i % 2; });
   const msg = { t: 'go', seed, ps: NET.players.map(p => [p.pid, p.name, p.av, p.lk || null, tierKey(p.vf)]), bots: NET.bots, ang: Math.random() * Math.PI * 2, side: Math.random() - 0.5,
-    map: cs ? 'arena' : (W.mapId === 'arena' ? (G.settings.map || 'ilha') : W.mapId), mode: cs ? 'cs' : 'br', size: Math.max(NET.gs || 4, Math.ceil(NET.players.length / 2)), tm: tm, bt: NET.bt || 1 };
+    map: cs ? 'arena' : (W.mapId === 'arena' ? (G.settings.map || 'sentinela') : W.mapId), mode: cs ? 'cs' : 'br', size: Math.max(NET.gs || 4, Math.ceil(NET.players.length / 2)), tm: tm, bt: NET.bt || 1 };
   NET.bcast(msg);
   NET.begin(msg);
 };

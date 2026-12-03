@@ -775,7 +775,7 @@ function beginMatch(msg) {
   clearInterval(lobbyIv);
   // Contra Squad joga na Arena; o Battle Royale no mapa escolhido
   if (!msg) {
-    const need = G.settings.mode === 'cs' ? 'arena' : (W.mapId === 'arena' ? (G.settings.map || 'ilha') : W.mapId);
+    const need = G.settings.mode === 'cs' ? 'arena' : (W.mapId === 'arena' ? (G.settings.map || 'sentinela') : W.mapId);
     if (need !== W.mapId) { LOB.switchMap(need, () => beginMatch()); return; }
   }
   SND.init();
@@ -916,7 +916,7 @@ function renderRoom() {
   $('roomStart').classList.toggle('hidden', !host);
   $('roomWait').classList.toggle('hidden', host);
   $('skinName').textContent = skinName(G.settings.avatar || 'heroi');
-  $('roomMapName').textContent = (W.mapId === 'arena' ? W.MAPS[G.settings.map || 'ilha'] : W.MAP).name.toUpperCase();
+  $('roomMapName').textContent = (W.mapId === 'arena' ? W.MAPS[G.settings.map || 'sentinela'] : W.MAP).name.toUpperCase();
   $('roomMap').disabled = !host && NET.on();
   LOB.renderRoomMode();
 }

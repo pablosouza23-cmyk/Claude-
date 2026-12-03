@@ -20,8 +20,9 @@ W.MAPS = {};
 W.mapId = null;
 W.shape = () => 1;
 W.setMap = function (id) {
-  const m = W.MAPS[id] || W.MAPS.ilha;
-  W.mapId = W.MAPS[id] ? id : 'ilha';
+  const def = W.MAPS.sentinela ? 'sentinela' : 'ilha';
+  const m = W.MAPS[id] || W.MAPS[def];
+  W.mapId = W.MAPS[id] ? id : def;
   W.MAP = m;
   W.LAND_R = m.landR; W.PLAY_R = m.playR;
   const tri = m.tri || 0, rot = m.triRot || 0;
@@ -381,7 +382,7 @@ W.buildSteps = function (scene, quality, mapId) {
   W.scene = scene;
   W.quality = quality;
   W.lodDist = { baixa: 50, media: 75, alta: 120, ultra: 180 }[quality] || 65;
-  W.setMap(mapId || W.mapId || 'ilha');
+  W.setMap(mapId || W.mapId || 'sentinela');
   const rnd = U.rng(1234);
   const P = [];
   // tudo que é do mapa fica em W.root (para trocar de mapa sem recarregar a página)

@@ -6,7 +6,7 @@ const V3 = THREE.Vector3;
 
 const G = {
   state: 'menu', time: 0, built: false,
-  settings: { quality: 'media', sens: 1, adsSens: 1, name: 'Jogador', sound: true, music: true, vibra: true, vol: 0.8, fps: false, btnSize: 1, btnAlpha: 0.85, aimAssist: true, dynRes: true, qualityChosen: false, sensDot: 1, sens2x: 1, sens4x: 1, look: 'tp', fx: 'normal', hud: null, map: 'tropical', mode: 'br', csSize: 4, csGun: 'FUZIL', brTeam: 1, sfx: 'tiros', crossStyle: 'cruz', crossCol: 'branco', sfxVol: 1, musVol: 0.7, dist: 'normal', shadows: true, cine: false, fpsCap: 60, perfMon: false },
+  settings: { quality: 'media', sens: 1, adsSens: 1, name: 'Jogador', sound: true, music: true, vibra: true, vol: 0.8, fps: false, btnSize: 1, btnAlpha: 0.85, aimAssist: true, dynRes: true, qualityChosen: false, sensDot: 1, sens2x: 1, sens4x: 1, look: 'tp', fx: 'normal', hud: null, map: 'sentinela', mode: 'br', csSize: 4, csGun: 'FUZIL', brTeam: 1, sfx: 'tiros', crossStyle: 'cruz', crossCol: 'branco', sfxVol: 1, musVol: 0.7, dist: 'normal', shadows: true, cine: false, fpsCap: 60, perfMon: false },
   actors: [], bots: [], walls: [], loot: [], nades: [], props: [],
 };
 
@@ -22,6 +22,8 @@ const G = {
       if (!G.settings.mapV8) { G.settings.map = 'tropical'; G.settings.mapV8 = true; }
     }
   } catch (e) { /* armazenamento indisponível */ }
+  // v7: os mapas antigos saíram da escolha (estão guardados); quem estava num deles vai para a Ilha Sentinela
+  if (W.MAP_LIST.indexOf(G.settings.map) < 0) G.settings.map = W.MAP_LIST[0];
 })();
 G.saveSettings = function () {
   try { localStorage.setItem('ilhaToonSettings', JSON.stringify(G.settings)); } catch (e) { /* ignora */ }

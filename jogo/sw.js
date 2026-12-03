@@ -12,6 +12,7 @@ const FILES = [
   './js/textures.js',
   './js/world.js',
   './js/maps.js',
+  './js/mapas_v7.js',
   './js/weapons.js',
   './js/character.js',
   './js/effects.js',

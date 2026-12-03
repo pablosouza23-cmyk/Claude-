@@ -12,4 +12,6 @@ Etapas (marcar [x] quando estiver feito e testado):
 - [x] 7. HUD e menus (estilo mobile profissional, sem sobreposição)
 - [x] 8. Desempenho (modos Desempenho/Equilibrado/Qualidade, 60 FPS onde der)
 - [ ] 9. Auditoria de bugs (câmera, recarga, pulo, controles, contas, ranking)
-- [ ] 10. Testes e publicação na Netlify (site battle-island-jogo, mesmo endereço; contas no Netlify Blobs não podem ser apagadas)
+- [x] 10. Testes e publicação na Netlify (site battle-island-jogo, mesmo endereço; contas no Netlify Blobs não podem ser apagadas)
+
+Publicado na Netlify em 03/12 (v7.0, deploy 6b1110d3e8ab0ea4ea0fbcff, confirmado). Falta: etapa 2 (animações de segurar arma) e o resto da 9 (auditoria).

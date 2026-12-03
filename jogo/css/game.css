@@ -920,3 +920,17 @@ body:has(#scope.show) #touch .tbtn { opacity: 1; }
 #perfMon.ok b, #perfMon.ok i { color: #7ef08a; }
 #perfMon.mid b, #perfMon.mid i { color: #ffd35a; }
 #perfMon.bad b, #perfMon.bad i { color: #ff6b5e; }
+
+/* v7: celulares deitados mais estreitos (até ~940 px): barra de armas menor e mais à esquerda, sem passar por baixo
+   dos botões da direita (agachar, gel, recarregar) */
+@media (orientation: landscape) and (max-width: 940px) {
+  #weaponBar { left: 37%; transform: translateX(-50%) scale(.78); transform-origin: bottom center; }
+}
+@media (orientation: landscape) and (max-height: 430px) {
+  #zoneText { display: none; }
+}
+/* contagem do avião abaixo da linha de status do topo */
+#prep { top: 15%; }
+@media (orientation: landscape) and (max-height: 430px) {
+  #mmWrap { width: 100px; height: 100px; }
+}

@@ -702,6 +702,8 @@ function bigText(msg) {
   clearTimeout(bigTimer); bigTimer = setTimeout(() => H.bigText.classList.remove('show'), 1300);
 }
 function areaBanner(name) {
+  // o nome da área espera o texto grande (VAI!, VITÓRIA...) sumir, para não ficar um em cima do outro
+  if (H.bigText.classList.contains('show')) { clearTimeout(areaTimer); areaTimer = setTimeout(() => areaBanner(name), 700); return; }
   H.areaName.textContent = name; H.areaBanner.classList.add('show');
   clearTimeout(areaTimer); areaTimer = setTimeout(() => H.areaBanner.classList.remove('show'), 2800);
 }

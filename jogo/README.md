@@ -510,6 +510,8 @@ A licença MIT pede que o aviso de copyright vá junto com o jogo. Deixe esta ta
 
 ## Novidades da v7.0
 
+- **v7.0.1:** recarga com a mão esquerda no carregador de verdade de cada arma (e a arma deitando de lado); torres de vigia da base com a porta para o pátio. Todas as 68 construções dos dois mapas têm entrada pela porta (testado andando com a física do jogo).
+
 - **Mapas novos:** Ilha Sentinela (grande: cidade em quarteirões com ruas e praça, base militar murada com hangares,
   torres de vigia, quartel-general e heliponto, zona industrial, porto com guindaste, bairro, vila de pescadores com píer,
   fazenda, morro da antena, farol, rio com pontes, florestas e praias) e Arquipélago Coral (três ilhas ligadas por pontes).

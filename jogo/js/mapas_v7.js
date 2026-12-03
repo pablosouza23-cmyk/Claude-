@@ -33,7 +33,7 @@
     // torres de vigia (prédio estreito de 3 andares com escada até o terraço) nos cantos
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
       const lx = sx * (S - 4.2), lz = sz * (S - 5);
-      W.building(P, F.wx(lx, lz), F.wz(lx, lz), rot + (sz < 0 ? Math.PI : 0), base, 2.8, 3.4, 3, PAL.verdeMil, PAL.escuro);
+      W.building(P, F.wx(lx, lz), F.wz(lx, lz), rot + (sz > 0 ? Math.PI : 0), base, 2.8, 3.4, 3, PAL.verdeMil, PAL.escuro);  // porta para o pátio
     }
     // dois hangares lado a lado, abertos para o pátio
     W.hangar(P, F.wx(-S * 0.42, -S * 0.42), F.wz(-S * 0.42, -S * 0.42), rot, base, 8.5, 9.5, 6.5, 0x7d8a6a, 0x5d6b47);

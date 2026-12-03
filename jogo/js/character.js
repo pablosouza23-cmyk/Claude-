@@ -572,6 +572,8 @@ CH.setGuns = function (ch, inHand, onBack) {
       ch.gunMesh.geometry = p.g; ch.gunGlow.geometry = p.glow || _emptyGeo; ch.gunGlow.visible = !!p.glow;
       ch.gunMesh.material = ch.skins && ch.skins[inHand] ? WPN.skinMat(ch.skins[inHand]) : WPN.matFor(p, WPN.gunMat());
       ch.muzzle.position.set(0, p.muzzleY !== undefined ? p.muzzleY : 0.03, p.len + 0.02);
+      // janela de ejeção: lado direito do ferrolho, na altura do cano, um pouco à frente do gatilho (cada arma tem a sua)
+      ch.eject.position.set(0.035, (p.muzzleY !== undefined ? p.muzzleY : 0.03) + 0.005, p.ejectZ !== undefined ? p.ejectZ : Math.max(0.02, p.len * (p.pistol ? 0.35 : 0.16)));
       ch.grip = p;
     }
     ch.gun.visible = !!inHand;

@@ -143,6 +143,25 @@ function buildFP() {
   fpGun.userData.hL = hand(0, -0.05, 0.26, -0.3);
   fpGun.add(fpGun.userData.hR); fpGun.add(fpGun.userData.hL);
   fpGun.rotation.y = Math.PI;
+  // clarão do cano da arma da mira (desenhado junto com ela, por cima de tudo)
+  const fm = new THREE.SpriteMaterial({ map: FX.starTex(), color: 0xffd9a0, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false });
+  fpGun.userData.flash = new THREE.Sprite(fm); fpGun.userData.flash.visible = false; fpGun.userData.flash.renderOrder = 9;
+  const fg = new THREE.Sprite(new THREE.SpriteMaterial({ map: U.softDot(), color: 0xff9a3a, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }));
+  fg.scale.setScalar(1.4); fpGun.userData.flash.add(fg);
+  fpGun.add(fpGun.userData.flash);
+}
+// boca do cano da arma da mira, em coordenadas do mundo (a arma da mira fica presa na câmera)
+const _fpm = new THREE.Vector3();
+function fpMuzzleWorld(out) {
+  if (!fpGun || !fpGun.visible || !fpGun.userData.muzzle) return null;
+  fpGun.updateMatrixWorld(true);
+  _fpm.copy(fpGun.userData.muzzle).applyMatrix4(fpGun.userData.holder.matrixWorld);   // espaço da câmera da mira
+  return out.copy(_fpm).applyMatrix4(camera.matrixWorld);
+}
+function fpFlash(big) {
+  if (!fpGun || !fpGun.userData.flash) return;
+  const f = fpGun.userData.flash, s = (big ? 0.15 : 0.1) * (0.85 + Math.random() * 0.3);
+  f.position.copy(fpGun.userData.muzzle); f.scale.setScalar(s); f.material.rotation = Math.random() * Math.PI; f.visible = true; f.userData.t = 0.05; f.userData.n = 2;
 }
 
 function setFPWeapon(id) {
@@ -156,6 +175,7 @@ function setFPWeapon(id) {
   h.add(gm);
   const p = WPN.build(id);
   fpGun.userData.sightY = p.sightY; fpGun.userData.sightZ = p.sightZ;
+  fpGun.userData.muzzle = new THREE.Vector3(0, p.muzzleY !== undefined ? p.muzzleY : 0.03, p.len + 0.03);
   // mira de ferro (escopeta, pistolas): o olho fica rente ao ponto mais alto da arma entre o olho e a massa de mira,
   // senão o corpo da arma tapa o meio da tela
   if (!/dot|cyan|diamond|orange|brackets|scope/.test(WEAPONS[id].sight)) {
@@ -1583,6 +1603,7 @@ function frame(now) {
   if (SND.ctx && G.state === 'play') SND.listen(camera);
   renderer.render(scene, camera);
   // a arma da mira (1ª pessoa) só aparece dentro da partida
+  if (fpGun && fpGun.userData.flash && fpGun.userData.flash.visible) { const fu = fpGun.userData.flash.userData; fu.t -= raw; if (--fu.n <= 0 && fu.t <= 0) fpGun.userData.flash.visible = false; }
   if (G.ads && fpScene && fpGun.visible && (G.state === 'play' || G.state === 'pause')) {
     renderer.autoClear = false;
     renderer.clearDepth();

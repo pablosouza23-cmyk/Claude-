@@ -291,7 +291,15 @@ WPN.buildModel = function (id, lod) {
     U.projectUV(bp, 3.2);
     P.push(bp);
   }
-  const front = hd ? pt(hd.pts.muzzle) : pt([1, cfg.muzzle]);
+  let front = hd ? pt(hd.pts.muzzle) : pt([1, cfg.muzzle]);
+  // modelos sem ossos: a boca do cano é o centro da fatia mais à frente do modelo (medido na malha, não chutado)
+  if (!hd) {
+    const bp = body.attributes.position; let mz = -1e9;
+    for (let i = 0; i < bp.count; i++) mz = Math.max(mz, bp.getZ(i));
+    let y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9;
+    for (let i = 0; i < bp.count; i++) if (bp.getZ(i) > mz - 0.025) { const y = bp.getY(i), x = bp.getX(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y); x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+    if (y1 > y0 && y1 - y0 < 0.12) front = new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, mz);
+  }
   const pair = { g: U.merge(P), glow: GL.length ? U.merge(GL) : null };
   // grupo 0 = corpo texturizado; grupo 1 = mira, acessórios e projéteis (WPN.matFor escolhe os dois materiais)
   if (hd) { const nb = body.attributes.position.count; pair.g.addGroup(0, nb, 0); pair.g.addGroup(nb, pair.g.attributes.position.count - nb, 1); pair.hd = cfg.hd; }

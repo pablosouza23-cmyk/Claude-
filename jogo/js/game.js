@@ -255,6 +255,8 @@ function fireGun(a, o, d, spread) {
   const n = w.pellets || 1;
   const sum = new Map();
   a.ch.muzzle.getWorldPosition(_mz);
+  // mirando: o tiro sai do cano da arma que aparece na tela (arma da mira), não da arma do boneco
+  const fpShot = a.isPlayer && G.ads && typeof fpMuzzleWorld === 'function' && fpMuzzleWorld(_mz);
   const pd = a.pos.distanceTo(G.player.pos);
   const near = a.isPlayer || pd < 60;
   let first = null;
@@ -303,7 +305,8 @@ function fireGun(a, o, d, spread) {
     }
   }
   if (near) {
-    FX.muzzle(_mz, w.type === 'shotgun' || w.type === 'sniper' || w.type === 'lmg', skFx || w.glow || 0xffffff);
+    if (fpShot) fpFlash(w.type === 'shotgun' || w.type === 'lmg');
+    else FX.muzzle(_mz, w.type === 'shotgun' || w.type === 'sniper' || w.type === 'lmg', skFx || w.glow || 0xffffff);
     // fumaça do cano (menos nas armas rápidas e na qualidade baixa)
     if (G.settings.quality !== 'baixa' && Math.random() < (w.type === 'smg' || w.type === 'rifle' || w.type === 'lmg' ? 0.25 : 0.8)) FX.sprite(_mz, 0xcfcac2, w.type === 'shotgun' || w.type === 'sniper' ? 0.5 : 0.28, 0.9, { x: (Math.random() - 0.5) * 0.3, y: 0.5 + Math.random() * 0.4, z: (Math.random() - 0.5) * 0.3 }, 1.8, 0.35);
     if (w.type !== 'blaster' && w.type !== 'shotgun' || Math.random() < 0.5) {

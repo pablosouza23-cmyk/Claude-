@@ -125,6 +125,7 @@ W.applyLook = function () {
   const L = (W.MAP && W.MAP.look) || {};
   for (const k in _gcDef) _gc[k].setHex(L[k] !== undefined ? L[k] : _gcDef[k]);
   if (W.sky) { const u = W.sky.material.uniforms; u.top.value.setHex(L.skyTop || 0x1a56ad); u.mid.value.setHex(L.skyMid || 0x4a8bd6); u.hor.value.setHex(L.skyHor || 0xbcd5ea); }
+  if (W.seaMat) { W.seaMat.uniforms.uSky.value.setHex(L.skyHor || 0xbcd5ea).lerp(new THREE.Color(L.skyMid || 0x4a8bd6), 0.35); W.seaMat.uniforms.uSkyTop.value.setHex(L.skyMid || 0x4a8bd6); }
   if (typeof scene !== 'undefined' && scene && scene.fog) scene.fog.color.setHex(L.fog || 0xb9d0e3);
   if (typeof sun !== 'undefined' && sun) { sun.color.setHex(L.sun || 0xfff0d8); sun.intensity = L.sunI || 2.9; }
   if (typeof hemi !== 'undefined' && hemi) { hemi.color.setHex(L.hemiSky || 0xdcecff); hemi.groundColor.setHex(L.hemiGround || 0x5d6b3e); }
@@ -534,8 +535,8 @@ W.buildSea = function (scene) {
     fog: true,
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
       uTime: { value: 0 }, uDepth: { value: null }, uExt: { value: EXT },
-      uDeep: { value: new THREE.Color(0x0e5a8a) }, uShallow: { value: new THREE.Color(0x3fb8b4) }, uFar: { value: new THREE.Color(0x165f96) },
-      uSky: { value: new THREE.Color(0xa9cbe6) }, uSun: { value: W.SUN },
+      uDeep: { value: new THREE.Color(0x0b4f7d) }, uShallow: { value: new THREE.Color(0x3fc4bd) }, uFar: { value: new THREE.Color(0x14598e) },
+      uSky: { value: new THREE.Color(0xa9cbe6) }, uSkyTop: { value: new THREE.Color(0x3f7fc8) }, uSun: { value: W.SUN },
     }]),
     vertexShader: [
       '#include <fog_pars_vertex>',
@@ -545,22 +546,36 @@ W.buildSea = function (scene) {
       '}'].join('\n'),
     fragmentShader: [
       '#include <fog_pars_fragment>',
-      'uniform float uTime; uniform sampler2D uDepth; uniform float uExt; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uFar; uniform vec3 uSky; uniform vec3 uSun; varying vec3 vW;',
-      'float wv(vec2 p){ return sin(p.x * 0.31 + uTime * 1.1) * 0.5 + sin(p.y * 0.27 - uTime * 0.9) * 0.5 + sin((p.x + p.y) * 0.53 + uTime * 1.7) * 0.25 + sin((p.x * 1.7 - p.y) * 0.9 - uTime * 2.3) * 0.12; }',
+      'uniform float uTime; uniform sampler2D uDepth; uniform float uExt; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uFar; uniform vec3 uSky; uniform vec3 uSkyTop; uniform vec3 uSun; varying vec3 vW;',
+      'float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+      'float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(hs(i), hs(i + vec2(1.0, 0.0)), u.x), mix(hs(i + vec2(0.0, 1.0)), hs(i + vec2(1.0, 1.0)), u.x), u.y); }',
+      // ondas em várias direções + ruído que anda (quebra a repetição); no modo Desempenho só as ondas
+      'float wv(vec2 p){ float h = sin(dot(p, vec2(0.21, 0.13)) + uTime * 1.1) * 0.5 + sin(dot(p, vec2(-0.17, 0.29)) - uTime * 0.9) * 0.45 + sin(dot(p, vec2(0.47, -0.31)) + uTime * 1.7) * 0.22 + sin(dot(p, vec2(-0.83, -0.61)) - uTime * 2.4) * 0.1;',
+      '#ifndef LITE',
+      ' h += (vn(p * 0.35 + vec2(uTime * 0.25, uTime * 0.18)) - 0.5) * 0.8 + (vn(p * 1.15 - vec2(uTime * 0.4, -uTime * 0.3)) - 0.5) * 0.32;',
+      '#endif',
+      ' return h; }',
       'void main(){',
       ' vec2 uv = vW.xz / uExt + 0.5;',
       ' float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);',
       ' float d = mix(1.0, texture2D(uDepth, uv).r, inside);',
+      ' float dist = length(cameraPosition.xz - vW.xz);',
       ' float e = 0.6; float h0 = wv(vW.xz); vec3 n = normalize(vec3(h0 - wv(vW.xz + vec2(e, 0.0)), 1.6, h0 - wv(vW.xz + vec2(0.0, e))));',
+      // longe o relevo da água some aos poucos (sem cintilar)
+      ' n = normalize(mix(n, vec3(0.0, 1.0, 0.0), smoothstep(90.0, 520.0, dist) * 0.8));',
       ' vec3 V = normalize(cameraPosition - vW);',
-      ' float fr = pow(1.0 - max(dot(n, V), 0.0), 4.0) * 0.85 + 0.05;',
+      ' float fr = pow(1.0 - max(dot(n, V), 0.0), 4.0) * 0.8 + 0.06;',
       ' vec3 c = mix(uShallow, uDeep, smoothstep(0.0, 0.85, d));',
-      ' c = mix(c, uFar, smoothstep(250.0, 600.0, length(vW.xz)));',
-      ' c = mix(c, uSky, fr);',
-      ' vec3 R = reflect(-V, n); float sp = pow(max(dot(R, uSun), 0.0), 180.0);',
-      ' c += vec3(1.0, 0.95, 0.85) * sp * 1.6;',
+      ' c = mix(c, uFar, smoothstep(250.0, 650.0, length(vW.xz)));',
+      // crista das ondas mais clara (luz atravessando a água)
+      ' c += vec3(0.04, 0.12, 0.11) * clamp(h0, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.9, d) * 0.5);',
+      ' vec3 R = reflect(-V, n);',
+      ' vec3 sky = mix(uSky, uSkyTop, clamp(R.y * 1.6, 0.0, 1.0));',
+      ' c = mix(c, sky, fr);',
+      ' float sp = pow(max(dot(R, uSun), 0.0), 220.0); float sg = pow(max(dot(R, uSun), 0.0), 18.0);',
+      ' c += vec3(1.0, 0.95, 0.85) * (sp * 1.8 + sg * 0.12);',
       ' float foamLine = smoothstep(0.1, 0.0, d);',
-      ' float bands = smoothstep(0.7, 1.0, sin(d * 34.0 - uTime * 2.0)) * smoothstep(0.28, 0.04, d);',
+      ' float bands = smoothstep(0.7, 1.0, sin(d * 34.0 - uTime * 2.0 + vn(vW.xz * 0.2) * 3.0)) * smoothstep(0.28, 0.04, d);',
       ' c = mix(c, vec3(0.93, 0.96, 0.96), clamp(foamLine * 0.85 + bands * 0.5, 0.0, 1.0));',
       ' gl_FragColor = vec4(c, 1.0);',
       '#include <tonemapping_fragment>',
@@ -568,12 +583,14 @@ W.buildSea = function (scene) {
       '#include <fog_fragment>',
       '}'].join('\n'),
   });
+  if (W.quality === 'baixa') mat.defines = { LITE: '' };
   mat.uniforms.uDepth.value = dt;
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000, 1, 1), mat);
   sea.rotation.x = -Math.PI / 2;
   sea.position.y = W.SEA_Y;
   scene.add(sea);
   W.seaMat = mat;
+  W.applyLook();
 };
 
 // --- vegetação ---

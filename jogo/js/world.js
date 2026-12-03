@@ -391,7 +391,7 @@ W.buildSteps = function (scene, quality, mapId) {
   W.root = new THREE.Group(); scene.add(W.root);
   const R = W.root;
   W.cityList = {};
-  W.statics = []; W.grid = new Map(); W.dynamic = []; W.houses = []; W.lootSpots = []; W.windows = []; W.olSets = []; W.lodSets = []; W.occupied = []; W.spinners = [];
+  W.statics = []; W.grid = new Map(); W.dynamic = []; W.houses = []; W.lootSpots = []; W.windows = []; W.olSets = []; W.lodSets = []; W.solidCells = []; W.occupied = []; W.spinners = [];
   W.grassCenter = { x: 1e9, z: 1e9 };
   const steps = [];
   if (!W.sky) steps.push(['Céu e nuvens', () => { W.buildSky(scene); W.buildClouds(scene, rnd); if (typeof renderer !== 'undefined') W.buildEnv(renderer, scene); }]);
@@ -786,7 +786,7 @@ W.addLodSet = function (geo, mat, mats, parent, o) {
 };
 const _lodS = { x: 1e9, z: 1e9, yaw: 1e9, far: 0, ld: 0, cone: true, t: 0 };
 W.updateLod = function (dt, force) {
-  if (!W.lodSets.length || typeof camera === 'undefined') return;
+  if ((!W.lodSets.length && !W.solidCells.length) || typeof camera === 'undefined') return;
   const cp = camera.position, yaw = camera.rotation.y, far = W.viewFar || 700, ld = W.lodDist * (W.lodK || 1);
   // de cima (avião, paraquedas) ou olhando para baixo: o cone da câmera não vale, usa só a distância
   const cone = cp.y - W.height(cp.x, cp.z) < 22 && camera.rotation.x > -0.75;
@@ -797,6 +797,7 @@ W.updateLod = function (dt, force) {
   // frente da câmera e meia abertura horizontal (+ folga para virar sem aparecer buraco)
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
   const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect) + 0.32, cosL = Math.cos(Math.min(half, Math.PI));
+  for (const m of W.solidCells) { const bs = m.geometry.boundingSphere, dx = bs.center.x - cp.x, dz = bs.center.z - cp.z, r = far + bs.radius; m.visible = dx * dx + dz * dz < r * r; }
   for (const s of W.lodSets) {
     const hiA = s.hi.instanceMatrix.array, loA = s.lo ? s.lo.instanceMatrix.array : null;
     const hiC = s.carr ? s.hi.instanceColor.array : null, loC = s.carr && s.lo ? s.lo.instanceColor.array : null;
@@ -904,14 +905,31 @@ W.buildTrees = function (scene, rnd) {
 };
 
 // junta todas as construções em uma malha por textura + uma casca de contorno
+// construções fixas (paredes, pisos, telhados): juntadas por material em blocos de 128 m.
+// Cada bloco tem a sua esfera envolvente (a câmera descarta o que está fora da tela) e some depois da
+// distância de visão (W.updateLod), em vez de um desenho só com o mapa inteiro sempre na placa de vídeo.
+W.SOLID_CELL = 128;
+W.solidCells = [];
 W.solidMesh = function (scene, parts, thick) {
-  const pack = U.buildBy(parts);
-  for (const k in pack.mats) {
-    const m = new THREE.Mesh(pack.mats[k], TX.mat(k));
-    m.castShadow = true; m.receiveShadow = true;
-    scene.add(m);
+  const cells = new Map(), C = W.SOLID_CELL;
+  for (const pt of parts) {
+    const pa = pt.g.attributes.position; let x = 0, z = 0;
+    const n = Math.min(pa.count, 24), stp = Math.max(1, Math.floor(pa.count / n));
+    let k = 0; for (let i = 0; i < pa.count; i += stp) { x += pa.getX(i); z += pa.getZ(i); k++; }
+    const key = Math.floor(x / k / C) * 1000 + Math.floor(z / k / C);
+    let L = cells.get(key); if (!L) cells.set(key, L = []); L.push(pt);
   }
-  if (pack.o) scene.add(new THREE.Mesh(pack.o, U.outlineMat(thick)));
+  for (const L of cells.values()) {
+    const pack = U.buildBy(L);
+    for (const k in pack.mats) {
+      const m = new THREE.Mesh(pack.mats[k], TX.mat(k));
+      m.castShadow = true; m.receiveShadow = true;
+      m.geometry.computeBoundingSphere();
+      scene.add(m);
+      W.solidCells.push(m);
+    }
+    if (pack.o) scene.add(new THREE.Mesh(pack.o, U.outlineMat(thick)));
+  }
 };
 
 // bloco com colisor; walkable permite subir em cima

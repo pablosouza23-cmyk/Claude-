@@ -614,7 +614,10 @@
     for (const k in W.cityList) {
       // vilas coloridas: cada casa ganha uma cor de parede (a cor multiplica a do modelo)
       const L = W.cityList[k], pal = [0xffd6a0, 0xa8e0ff, 0xffb3b3, 0xc8f0a8, 0xffe08a, 0xe0c0ff, 0xffc49a, 0xb8f0e0];
-      W.addLodSet(cityGeo(k), mat, L, R, { name: k, colors: /house/.test(k) ? L.map((m, i) => pal[(i * 7 + k.length) % pal.length]) : null,
+      // modelos muito pesados (o carro tem 21 mil triângulos) ganham uma versão mais leve como modelo principal
+      let g = cityGeo(k);
+      if (g && g.index && g.index.count / 3 > 6000) { if (!g.userData.mid) { g.computeBoundingBox(); const sz = g.boundingBox.getSize(new THREE.Vector3()); g.userData.mid = U.simplify(g, Math.max(sz.x, sz.y, sz.z) / 34); } g = g.userData.mid; }
+      W.addLodSet(g, mat, L, R, { name: k, colors: /house/.test(k) ? L.map((m, i) => pal[(i * 7 + k.length) % pal.length]) : null,
         castShadow: !/^road|^pavement$|^grass$|bush/.test(k), receiveShadow: true });
     }
     W.cityList = {};

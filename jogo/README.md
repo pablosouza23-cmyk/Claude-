@@ -508,6 +508,20 @@ A licença MIT pede que o aviso de copyright vá junto com o jogo. Deixe esta ta
 | `assets/guns.bin` | Os 10 modelos de arma e o bipé |
 | `js/ui.js` | Câmera, HUD, telas, controles, carregamento e laço principal |
 
+## Novidades da v7.0
+
+- **Mapas novos:** Ilha Sentinela (grande: cidade em quarteirões com ruas e praça, base militar murada com hangares,
+  torres de vigia, quartel-general e heliponto, zona industrial, porto com guindaste, bairro, vila de pescadores com píer,
+  fazenda, morro da antena, farol, rio com pontes, florestas e praias) e Arquipélago Coral (três ilhas ligadas por pontes).
+  Construções conferidas por auditoria: nenhuma sobreposta, nenhuma na água, flutuando ou enterrada.
+- **Mapas antigos guardados** em `arquivo/mapas_antigos` (e ainda no código, fora da escolha). Ver o LEIA-ME de lá para trazer de volta.
+- **Armas:** clarão e traçante saem do cano da arma que aparece na mira; boca do cano medida na malha de cada arma;
+  cápsulas saem da janela de ejeção de cada arma.
+- **Avião:** balanço, rastros nas asas, câmera suave ao saltar e abrir o paraquedas; contagem sem tapar o avião.
+- **Oceano:** ondas irregulares (sem repetição), reflexo do céu do mapa, brilho do sol e crista das ondas.
+- **HUD no celular:** sem sobreposições em telas estreitas (barra de armas, botões, minimapa, cronômetro, avisos).
+- **Desempenho:** construções divididas em blocos que somem fora da tela e da distância de visão; modelos muito pesados simplificados.
+
 ## Novidades da v6.1
 
 - **No ar na Netlify:** https://battle-island-jogo.netlify.app — o jogo e o servidor das contas no mesmo site.

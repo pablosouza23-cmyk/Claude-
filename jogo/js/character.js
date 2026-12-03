@@ -926,6 +926,12 @@ CH.animate = function (ch, dt, s) {
       _gunE.set((0.24 + Math.sin(it * 6) * 0.02) * (s.gunAt ? 1 : 0.6), s.gunAt ? -0.3 : 0.22, roll); _gunE.x *= ie; _gunE.y *= ie; _gunE.z *= ie;
       _q1.setFromEuler(_gunE); _gunQ.multiply(_q1);
     }
+    // recarregando: a arma deita para o lado (janela do carregador para cima) e baixa um pouco, depois volta
+    const rlk = s.reload > 0 ? Math.sin(Math.min(1, s.reload) * Math.PI) : 0;
+    if (rlk > 0) {
+      _gunE.set(-0.18 * rlk, 0, (pistol ? 0.35 : 0.55) * rlk); _q1.setFromEuler(_gunE); _gunQ.multiply(_q1);
+      _gunPos.addScaledVector(UP, -0.05 * rlk);
+    }
     // o grupo da arma é filho do corpo: converte para o espaço local
     _m2.copy(ch.body.matrixWorld).invert();
     ch.gun.position.copy(_gunPos).applyMatrix4(_m2);
@@ -949,8 +955,10 @@ CH.animate = function (ch, dt, s) {
       if (pistol) _tgt.set(0.02, -0.09, g.gripZ + 0.0); else _tgt.set(0.0, g.foreY !== undefined ? g.foreY - 0.02 : -0.035, g.foreZ);
       if (rl > 0) {
         // mão vai ao carregador, puxa para baixo e volta
-        const k = Math.sin(Math.min(1, rl) * Math.PI);
-        _tgt.lerp(_tmp.set(0.03, -0.18 - k * 0.12, (g.gripZ + g.foreZ) * 0.5 + 0.06), Math.min(1, k * 1.6));
+        // primeiro a mão vai até o carregador de verdade (ponto do modelo), depois puxa para baixo e traz o novo
+        const k = Math.sin(Math.min(1, rl) * Math.PI), pull = U.smooth(0.25, 0.5, rl) * (1 - U.smooth(0.55, 0.85, rl));
+        const my = g.magY !== undefined ? g.magY : -0.12, mz = g.magZ !== undefined ? g.magZ : (g.gripZ + g.foreZ) * 0.5 + 0.06;
+        _tgt.lerp(_tmp.set(0.02, my - 0.04 - pull * 0.16, mz), Math.min(1, k * 1.8));
       }
       _tgt.applyMatrix4(gm);
       _pole.copy(_bodyR).multiplyScalar(-0.6).addScaledVector(UP, -1);

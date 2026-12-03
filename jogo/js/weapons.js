@@ -307,6 +307,10 @@ WPN.buildModel = function (id, lod) {
   pair.len = front.z; pair.muzzleY = front.y; pair.sightY = sightY; pair.sightZ = sightZ;
   pair.gripZ = gripZ; pair.pistol = !!cfg.pistol;
   if (cfg.fore) { const f = pt(cfg.fore); pair.foreZ = f.z; pair.foreY = f.y; } else { pair.foreZ = gripZ; pair.foreY = -0.09; }
+  // carregador: ponto do modelo nas armas texturizadas; nas outras, logo à frente do cabo e abaixo da caixa da culatra
+  if (hd && hd.pts.mag) { const mg = pt(hd.pts.mag); pair.magY = Math.min(mg.y, -0.06); pair.magZ = mg.z; }
+  else if (cfg.pistol) { pair.magY = -0.14; pair.magZ = gripZ - 0.01; }
+  else { pair.magY = -0.11; pair.magZ = gripZ + 0.12; }
   WPN.cache[id + (lod ? '|lod' : '')] = pair;
   return pair;
 };

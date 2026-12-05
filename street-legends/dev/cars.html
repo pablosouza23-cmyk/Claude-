@@ -1,0 +1,36 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>car preview</title>
+<style>body{margin:0;background:#222}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../js/vendor/three.module.js","three/addons/":"../js/vendor/addons/"}}</script></head><body>
+<script type="module">
+// Developer preview of the procedural car models (?car=id&mod=1&hood=1&cx=&cy=&cz=)
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { CARS } from '../js/data/cars.js';
+import { defaultConfig, computeSpec } from '../js/data/parts.js';
+import { CarModel } from '../js/car/carModel.js';
+import { Vehicle } from '../js/physics/vehicle.js';
+const q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8899aa);
+scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+const sun = new THREE.DirectionalLight(0xffffff, 2.5); sun.position.set(10, 20, 8); sun.castShadow = true;
+Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30 });
+scene.add(sun, new THREE.HemisphereLight(0xffffff, 0x445566, 0.6));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x555a60, roughness: 0.8 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 500);
+const only = q.get('car'); const list = only ? CARS.filter(c => c.id === only) : CARS;
+list.forEach((c, i) => {
+  const cfg = defaultConfig(c);
+  if (q.get('mod')) { Object.assign(cfg.visual, { spoiler: 3, frontBumper: 2, rearBumper: 2, skirts: 2, hood: 2, widebody: true, livery: 3, neon: '#00e5ff', headlights: 2, taillights: 1 }); cfg.induction = 'twin'; cfg.nitro = 3; cfg.parts.intercooler = 2; }
+  const spec = computeSpec(c, cfg); const m = new CarModel(c, cfg, spec);
+  const v = new Vehicle(spec); m.update(v, 0.016, 'chase');
+  const col = i % 5, row = Math.floor(i / 5);
+  m.group.position.set(only ? 0 : (col - 2) * 6.5, spec.cgHeight, only ? 0 : row * -9); m.group.rotation.y = q.get('rot') ? +q.get('rot') : -0.6;
+  if (q.get('hood')) { m.hoodTarget = 1; m.doorTarget = 1; for (let k = 0; k < 60; k++) m.update(v, 0.05, 'chase'); }
+  scene.add(m.group);
+});
+if (only) { cam.position.set(+(q.get('cx') || 5), +(q.get('cy') || 2.2), +(q.get('cz') || 6)); cam.lookAt(0, 0.6, 0); }
+else { cam.position.set(0, 14, 22); cam.lookAt(0, 0, -6); }
+r.render(scene, cam); window.done = true;
+</script></body></html>

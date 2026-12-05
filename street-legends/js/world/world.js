@@ -419,7 +419,7 @@ export class World {
     for (const r of this.roads) {
       const type = r.def.type;
       const want = type === 'circuit' || type === 'drag' || type === 'highway' || type === 'mountain' || type === 'coastal';
-      if (!want) continue;
+      if (!want && !r.bridge.some(Boolean)) continue;
       const off = type === 'circuit' ? r.hw + 10 : type === 'drag' ? r.hw + 2.5 : r.hw + 1.6;
       const step = 3;
       for (const side of [-1, 1]) {
@@ -441,6 +441,7 @@ export class World {
           for (const pd of this.pads) if (Math.abs(x - pd.x) < pd.w / 2 + 14 && Math.abs(z - pd.z) < pd.d / 2 + 14) ok = false;
           if (type === 'mountain' || type === 'coastal') { const drop = r.h[k] - this.heightAt(x + nx * 4, z + nz * 4); if (drop < 1.2 && !r.bridge[k]) ok = false; }
           if (r.bridge[k]) ok = true;
+          else if (!want) ok = false;
           if (!ok) { flush(); continue; }
           if (!run) run = { type: type === 'circuit' ? 'tyrewall' : type === 'drag' ? 'concrete' : 'guardrail', pts: [] };
           run.pts.push({ x, z, y: r.bridge[k] ? r.h[k] : this.heightAt(x, z) });
@@ -459,6 +460,12 @@ export class World {
     this.addWall(ax0, az0, ax1, az0, 0.8, 0, A.h + 1.1, 'jersey'); this.addWall(ax0, az1, ax1, az1, 0.8, 0, A.h + 1.1, 'jersey');
     this.addWall(ax1, az0, ax1, az1, 0.8, 0, A.h + 1.1, 'jersey');
     this.addWall(ax0, az0, ax0, A.z - 18, 0.8, 0, A.h + 1.1, 'jersey'); this.addWall(ax0, A.z + 18, ax0, az1, 0.8, 0, A.h + 1.1, 'jersey');
+    // fuel stations: canopy columns, pump islands, shop
+    for (const g of this.pads.filter(p => p.id === 'gas')) {
+      for (const sx of [-7, 7]) for (const sz of [-4, 4]) this.addCircle(g.x + sx, g.z + sz, 0.35, 0, 8, 'pole');
+      for (const sx of [-7, 7]) this.addBox(g.x + sx, g.z, 0.8, 2.2, 0, 0, 1.6, 'island');
+      this.addBox(g.x, g.z + 10, 8, 2.5, 0, 0, 8, 'building');
+    }
     // industrial: warehouses & container stacks
     this.industry = { warehouses: [], containers: [], cranes: [], tanks: [] };
     const tryPlace = (x, z, hw, hd) => {
@@ -486,6 +493,7 @@ export class World {
     for (let k = 0; k < 4; k++) this.industry.cranes.push({ x: 1265, z: -60 + k * 140 });
     for (const c of this.industry.cranes) { this.addCircle(c.x - 6, c.z - 8, 1, 0, 60); this.addCircle(c.x - 6, c.z + 8, 1, 0, 60); this.addCircle(c.x + 10, c.z - 8, 1, 0, 60); this.addCircle(c.x + 10, c.z + 8, 1, 0, 60); }
     for (let k = 0; k < 5; k++) { const t = { x: 740 + k * 26, z: 690, r: 10, h: 14 }; this.industry.tanks.push(t); this.addCircle(t.x, t.z, t.r, 0, 30, 'tank'); }
+    this.buildLamps();
     // vegetation (positions also used by the renderer)
     this.scatterVegetation(rng);
     // drift arena cones (dynamic props)
@@ -494,6 +502,37 @@ export class World {
       this.props.push({ type: 'cone', x: A.x + Math.cos(ang) * 32, z: A.z + Math.sin(ang) * 22, y: A.h, vx: 0, vz: 0, vy: 0, rot: 0, tilt: 0, home: null });
     }
     for (const p of this.props) p.home = { x: p.x, z: p.z };
+  }
+  /** street lights: positions shared by the renderer (light pool) and colliders */
+  buildLamps() {
+    this.lamps = []; // [x, y, z, armDirX, armDirZ]
+    const S = CITY.street + 1.4;
+    for (const L of cityLines) {
+      for (let s = -CITY.half + 10, k = 0; s < CITY.half - 4; s += 32, k++) {
+        const nearX = cityLines.some(M => Math.abs(s - M) < CITY.street + 4);
+        if (nearX) continue;
+        const side = k % 2 ? 1 : -1;
+        if (!(L === 0 && Math.abs(s - POI.tunnel.z) < POI.tunnel.len / 2 + 6)) this.lamps.push([L + side * S, 4.15, s, -side, 0]);
+        this.lamps.push([s, 4.15, L - side * S, 0, side]);
+      }
+    }
+    for (const r of this.roads) {
+      const t = r.def.type;
+      if (t !== 'highway' && t !== 'coastal' && t !== 'street') continue;
+      const every = t === 'highway' ? 12 : t === 'coastal' ? 16 : 9; // in road points (4 m)
+      for (let i = 4; i < r.pts.length - 2; i += every) {
+        const p = r.pts[i], tg = r.tangents[i];
+        if (this.inCity(p.x, p.z)) continue;
+        const side = 1, off = r.hw + 2.3;
+        const x = p.x - tg.z * off * side, z = p.z + tg.x * off * side;
+        let clear = true;
+        for (const o of this.roads) { if (o === r) continue; for (let q = 0; q < o.pts.length; q += 2) if (Math.hypot(o.pts[q].x - x, o.pts[q].z - z) < o.hw + 3) { clear = false; break; } if (!clear) break; }
+        if (!clear) continue;
+        const y = r.bridge[i] ? r.h[i] : this.heightAt(x, z);
+        this.lamps.push([x, y, z, tg.z * side, -tg.x * side]);
+      }
+    }
+    for (const L of this.lamps) this.addCircle(L[0], L[2], 0.2, L[1] - 1, L[1] + 9, 'pole');
   }
   blockSpecial(bl) {
     const P = this.parking, T = POI.tunnel, G = POI.garage, M = POI.meet;
@@ -529,6 +568,15 @@ export class World {
       else if (rng() < 0.75) { if (this.trees.broad.length < 4200) this.trees.broad.push([x, h, z, 0.7 + rng() * 0.6, rng() * 6.28]); }
       else if (this.trees.bush.length < 3000) this.trees.bush.push([x, h, z, 0.6 + rng() * 0.8, rng() * 6.28]);
       if (this.trees.conifer.length >= 5200 && this.trees.broad.length >= 4200) break;
+    }
+    // city parks
+    for (const bl of this.blocks) {
+      if (this.blockSpecial(bl) !== 'park') continue;
+      for (let x = bl.x0 + 8; x < bl.x1 - 6; x += 13) for (let z = bl.z0 + 8; z < bl.z1 - 6; z += 13) {
+        const px = x + (rng() - 0.5) * 6, pz = z + (rng() - 0.5) * 6;
+        this.trees.broad.push([px, 4.15, pz, 0.8 + rng() * 0.5, rng() * 6.28]);
+        this.addCircle(px, pz, 0.45, -10, 400, 'tree');
+      }
     }
     // trunks are solid (only within 30 m of a road, to keep the hash small)
     for (const [x, , z] of [...this.trees.conifer, ...this.trees.broad, ...this.trees.palm]) {

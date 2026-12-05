@@ -1,0 +1,10 @@
+{
+  "name": "street-legends-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Multiplayer server for Street Legends (rooms, chat, voice signalling, server-validated online races, rankings).",
+  "type": "module",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "ws": "^8.18.0" }
+}

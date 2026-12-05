@@ -22,6 +22,15 @@ export class Route {
       const la = Math.hypot(abx, abz), lb = Math.hypot(bcx, bcz), lc = Math.hypot(c.x - a.x, c.z - a.z);
       this.curv[i] = la * lb * lc > 1e-6 ? 2 * cross / (la * lb * lc) : 0; // signed, + = left turn? (x-z plane)
     }
+    // vertical crest curvature (1/R, >0 over a crest): cars go light / airborne when v² · k > g
+    this.crest = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const a = this.at(i - 4), b = this.pts[i], c = this.at(i + 4);
+      const d1 = Math.hypot(b.x - a.x, b.z - a.z), d2 = Math.hypot(c.x - b.x, c.z - b.z);
+      if (d1 < 0.5 || d2 < 0.5) continue;
+      const ypp = 2 * ((c.y - b.y) / d2 - (b.y - a.y) / d1) / (d1 + d2);
+      this.crest[i] = Math.max(0, -ypp);
+    }
   }
   at(i) { const n = this.pts.length; return this.closed ? this.pts[((i % n) + n) % n] : this.pts[Math.max(0, Math.min(n - 1, i))]; }
   wrap(i) { const n = this.pts.length; return this.closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i)); }

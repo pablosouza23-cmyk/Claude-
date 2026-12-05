@@ -716,16 +716,24 @@ export class WorldView {
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color();
     const rng = mulberry32(3);
+    // instanced per 320 m cell so frustum culling (camera and shadow) and distance culling work
+    const CELL = 320; this.vegCells = [];
     for (const [kind, list] of Object.entries(T)) {
       if (!list.length) continue;
-      const im = new THREE.InstancedMesh(geos[kind], mat, list.length);
-      list.forEach(([x, y, z, sc, rot], k) => {
-        q.setFromAxisAngle(up, rot); s.set(sc, sc * (0.85 + rng() * 0.3), sc); p.set(x, y - 0.15, z);
-        m4.compose(p, q, s); im.setMatrixAt(k, m4);
-        const v = 0.8 + rng() * 0.35; c.setRGB(v * (0.95 + rng() * 0.1), v, v * (0.9 + rng() * 0.1)); im.setColorAt(k, c);
-      });
-      im.castShadow = kind !== 'rock'; im.receiveShadow = true; im.computeBoundingSphere();
-      this.group.add(im);
+      const cells = new Map();
+      for (const t of list) { const key = Math.floor(t[0] / CELL) + ',' + Math.floor(t[2] / CELL); if (!cells.has(key)) cells.set(key, []); cells.get(key).push(t); }
+      for (const [key, items] of cells) {
+        const im = new THREE.InstancedMesh(geos[kind], mat, items.length);
+        items.forEach(([x, y, z, sc, rot], k) => {
+          q.setFromAxisAngle(up, rot); s.set(sc, sc * (0.85 + rng() * 0.3), sc); p.set(x, y - 0.15, z);
+          m4.compose(p, q, s); im.setMatrixAt(k, m4);
+          const v = 0.8 + rng() * 0.35; c.setRGB(v * (0.95 + rng() * 0.1), v, v * (0.9 + rng() * 0.1)); im.setColorAt(k, c);
+        });
+        im.castShadow = kind !== 'rock' && kind !== 'bush'; im.receiveShadow = true; im.computeBoundingSphere(); im.name = 'veg_' + kind;
+        const [cx, cz] = key.split(',').map(n => (+n + 0.5) * CELL);
+        this.vegCells.push({ im, x: cx, z: cz, far: kind === 'bush' || kind === 'rock' ? 650 : 1500 });
+        this.group.add(im);
+      }
     }
   }
 
@@ -751,6 +759,11 @@ export class WorldView {
   /** per-frame: water animation, night light pool, cones */
   update(dt, t, camPos, night) {
     for (const f of this.animated) f(dt, t);
+    // distance culling of vegetation cells (fog hides the cut-off)
+    if (this.vegCells && (!this._vegT || Math.abs(t - this._vegT) > 0.02 || !this._vegP || this._vegP.distanceToSquared(camPos) > 400)) {
+      this._vegT = t; this._vegP = (this._vegP || new THREE.Vector3()).copy(camPos);
+      for (const c of this.vegCells) c.im.visible = Math.hypot(c.x - camPos.x, c.z - camPos.z) < c.far + 230;
+    }
     if (this.coneProps.some(c => c.knocked)) this.updateCones();
     // nearest lamps get real lights (only at night)
     if (night > 0.05 && this.lampHeads.length) {

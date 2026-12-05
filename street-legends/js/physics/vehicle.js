@@ -12,8 +12,10 @@ const mf = (s) => Math.sin(MF_C * Math.atan(MF_B * s));
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const _v1 = new Vector3(), _v2 = new Vector3(), _v3 = new Vector3(), _q = new Quaternion(), _qi = new Quaternion();
 
+let _vid = 0;
 export class Vehicle {
   constructor(spec, opts = {}) {
+    this.id = opts.id || 'v' + (++_vid);
     this.pos = new Vector3(); this.quat = new Quaternion(); this.vel = new Vector3(); this.angVel = new Vector3();
     this.input = { throttle: 0, brake: 0, steer: 0, handbrake: 0, clutch: 0, nitro: false };
     this.assists = Object.assign({ abs: true, tcs: true, esc: true, autoGear: true, steerSens: 1, steerAssist: true }, opts.assists || {});
@@ -168,6 +170,8 @@ export class Vehicle {
         escBrake = beta > 0 ? 1 : 0; // velocity right of heading = oversteer in a left turn: brake the outer (right) front
       }
     }
+    this.escActive = escBrake !== null;
+    if (this.absActive > 0) this.absActive -= dt;
     // idle controller
     if (rpm < es.idle) throttle = Math.max(throttle, clamp((es.idle - rpm) / 300, 0, 0.35));
     eng.throttle = throttle;
@@ -179,7 +183,7 @@ export class Vehicle {
       eng.boost += (tgtBoost - eng.boost) * Math.min(1, dt / tc);
       if (eng.lastThrottle > 0.6 && throttle < 0.2 && eng.boost > 0.35 && es.induction !== 'super') { this.events.push({ type: 'bov', amount: eng.boost }); }
     } else eng.boost = 0;
-    if (eng.lastThrottle > 0.5 && throttle < 0.1 && rpm > es.redline * 0.6) this.events.push({ type: 'pop', amount: rpm / es.redline });
+    if (eng.lastThrottle > 0.5 && throttle < 0.1 && rpm > es.redline * 0.6 && Math.random() < 0.3 + (es.exhaustLevel || 0) * 0.23) this.events.push({ type: 'pop', amount: rpm / es.redline });
     eng.lastThrottle = throttle;
 
     // nitro
@@ -265,7 +269,7 @@ export class Vehicle {
       let Tb = brakeIn * spec.brakes.torque * (w.front ? spec.brakes.bias : 1 - spec.brakes.bias) * fadeHot(w);
       if (!w.front && inp.handbrake > 0) Tb += inp.handbrake * 4200;
       if (escBrake !== null && w.front && (w.left ? 0 : 1) === escBrake) Tb += 1400;
-      if (this.assists.abs && w.contact && w.slipRatio < -spec.tyre.peak * 1.3 && !(inp.handbrake > 0 && !w.front)) Tb *= 0.25;
+      if (this.assists.abs && w.contact && w.slipRatio < -spec.tyre.peak * 1.3 && !(inp.handbrake > 0 && !w.front)) { Tb *= 0.25; this.absActive = 0.15; }
       const I = w.inertia + (w.driven ? reflectedInertia : 0);
 
       if (!w.contact) {
@@ -425,7 +429,10 @@ export class Vehicle {
     const inp = this.input;
     if (this.gear === 0) this.gear = 1;
     // reverse when holding brake at standstill
-    if (this.gear >= 1 && inp.brake > 0.5 && inp.throttle < 0.1 && speedF < 0.5) { this.gear = -1; return; }
+    if (this.gear >= 1 && inp.brake > 0.5 && inp.throttle < 0.1 && speedF < 0.5 && !this.holdForward) {
+      this.revHold = (this.revHold || 0) + PHYS_DT;
+      if (this.revHold > 0.35) { this.gear = -1; this.revHold = 0; return; }
+    } else this.revHold = 0;
     if (this.gear === -1) { if (inp.throttle > 0.3 && speedF > -1) this.gear = 1; return; }
     const rpmAt = (g) => Math.abs(drivenOmega * this.totalRatio(g)) * 30 / Math.PI;
     this.shiftCooldown = Math.max(0, (this.shiftCooldown || 0) - PHYS_DT);
@@ -488,14 +495,15 @@ export class Vehicle {
     let zone;
     if (local.z < -len * 0.3) zone = 'front'; else if (local.z > len * 0.3) zone = 'rear'; else zone = local.x < 0 ? 'left' : 'right';
     d.panels[zone] = Math.min(1, d.panels[zone] + amount);
+    const mech = this.mechDamage !== false; // 'visual only' damage mode leaves the mechanics intact
     if (zone === 'front') {
       if (d.panels.front > 0.35 && !d.frontLights) { d.frontLights = true; this.events.push({ type: 'glass' }); }
-      this.eng.health = Math.max(0, this.eng.health - amount * 0.25);
+      if (mech) this.eng.health = Math.max(0, this.eng.health - amount * 0.25);
     }
     if (zone === 'rear' && d.panels.rear > 0.35) d.rearLights = true;
     if (zone === 'left' || zone === 'right') {
       const idx = (local.z < 0 ? 0 : 2) + (zone === 'left' ? 0 : 1);
-      if (amount > 0.12) d.tyres[idx] = Math.min(1, d.tyres[idx] + amount * 0.8);
+      if (amount > 0.12 && mech) d.tyres[idx] = Math.min(1, d.tyres[idx] + amount * 0.8);
     }
     this.events.push({ type: 'damage', local, amount, zone, kind });
   }

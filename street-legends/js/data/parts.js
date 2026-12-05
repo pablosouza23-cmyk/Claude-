@@ -21,6 +21,7 @@ export const ENGINE_PARTS = {
   ecu:       { name: 'ECU',              desc: 'Remap: timing, fuel and boost control.',                price: [0, 1500, 3500, 6500],  tq: [1, 1.04, 1.07, 1.1], rpm: [0, 150, 300, 500], boostCtl: [0.8, 0.9, 1.0, 1.0] },
   cooling:   { name: 'Engine Cooling',   desc: 'Oil cooler and high-flow water pump.',                  price: [0, 800, 1900, 3600],   heat: [1, 0.85, 0.7, 0.55] },
   radiator:  { name: 'Radiator',         desc: 'Aluminium radiator rejects more heat.',                 price: [0, 600, 1400, 2800],   reject: [1, 1.25, 1.55, 1.9] },
+  exhaust:   { name: 'Exhaust System',   desc: 'Cat-back to straight-pipe: less back-pressure, louder note, more pops.', price: [0, 700, 1600, 3200], tq: [1, 1.025, 1.045, 1.065], pops: [0, 0.3, 0.6, 1] },
   intercooler:{ name: 'Intercooler',     desc: 'Cools charge air: more power per bar of boost.',        price: [0, 1200, 2700, 5000],  icEff: [0.72, 0.82, 0.9, 0.96], heat: [1, 0.95, 0.9, 0.85] },
 };
 export const ENGINE_PART_KEYS = Object.keys(ENGINE_PARTS);
@@ -159,7 +160,7 @@ export function computeSpec(carOrId, cfg) {
 
   // ----- engine -----
   let tqMul = 1;
-  for (const k of ['pistons', 'heads', 'valves', 'cams', 'intake', 'airFilter', 'ecu']) tqMul *= P(k, 'tq', 1);
+  for (const k of ['pistons', 'heads', 'valves', 'cams', 'intake', 'airFilter', 'ecu', 'exhaust']) tqMul *= P(k, 'tq', 1);
   const redline = eng.redline + P('rods', 'rpm', 0) + P('crank', 'rpm', 0) + P('valves', 'rpm', 0) + P('ecu', 'rpm', 0);
   const peakShift = P('heads', 'peakShift', 0) + P('cams', 'peakShift', 0);
   const tqFrac = Math.min(0.9, eng.tqRpm / eng.redline + peakShift);
@@ -182,7 +183,7 @@ export function computeSpec(carOrId, cfg) {
     peakTq: eng.peakTq * tqMul, tqFrac, redline, idle: eng.idle, inertia,
     idleLoss, strength, induction: cfg.induction, boostTarget: boost, spool: ind.spool, lagRpm: ind.lagRpm,
     parasitic: ind.parasitic, icEff, fuelCap, heatMul, reject,
-    nitroCap: nitro.capacity, nitroBoost: nitro.boost, sound: eng.sound,
+    nitroCap: nitro.capacity, nitroBoost: nitro.boost, sound: eng.sound, exhaustLevel: cfg.parts.exhaust || 0,
   };
 
   // ----- chassis -----

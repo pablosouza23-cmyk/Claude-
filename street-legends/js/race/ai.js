@@ -23,7 +23,7 @@ export class AIDriver {
     this.offset = 0; this.targetOffset = opts.laneOffset || 0; this.laneOffset = opts.laneOffset || 0;
     this.maxSpeed = opts.maxSpeed || 200; this.traffic = !!opts.traffic; this.drift = !!opts.drift;
     this.stuckT = 0; this.reverseT = 0; this.mistakeT = 0; this.rubber = 1; this.enabled = true;
-    vehicle.assists = { abs: true, tcs: !this.drift, esc: !this.drift, autoGear: true, steerSens: 1, steerAssist: false, countersteer: this.drift ? 0 : 0.9 };
+    vehicle.assists = { abs: true, tcs: !this.drift, esc: !this.drift, autoGear: !this.drift, steerSens: 1, steerAssist: false, countersteer: this.drift ? 0 : 0.9 };
   }
 
   update(dt, others = []) {
@@ -41,7 +41,7 @@ export class AIDriver {
       const lat = Math.abs(_t.x * -fwd.z + _t.z * fwd.x);
       if (lat < 3.2 && ahead < bd) { bd = ahead; blocker = o; }
     }
-    if (blocker && !this.traffic && this.skill.aggression > 0.1) {
+    if (blocker && !this.traffic && !this.noOvertake && this.skill.aggression > 0.1) {
       const t = r.tangent(this.idx);
       const side = (blocker.pos.x - v.pos.x) * -t.z + (blocker.pos.z - v.pos.z) * t.x; // >0 blocker right
       this.targetOffset = clamp(-Math.sign(side || 1) * r.hw * 0.55, -r.hw * 0.7, r.hw * 0.7);
@@ -77,6 +77,9 @@ export class AIDriver {
     while (acc < horizon) {
       const nj = r.wrap(j + 1); if (nj === j) break;
       acc += r.at(j).distanceTo(r.at(nj)); j = nj;
+      // crests: keep the car on the ground (v² · k < ~0.7 g)
+      const kc = r.crest ? r.crest[j] : 0;
+      if (kc > 1e-4) target = Math.min(target, Math.sqrt(Math.sqrt(9.81 * 0.7 / kc) ** 2 + 2 * decel * acc));
       const k = Math.max(Math.abs(r.curv[j]), Math.abs(r.curv[r.wrap(j + 1)]) * 0.9);
       if (k < 1e-4) continue;
       const vc = Math.sqrt(mu * 9.81 * dfBoost / k) * (this.drift ? 0.85 : 1) * (k > 0.015 ? 0.9 : 1);
@@ -89,6 +92,7 @@ export class AIDriver {
     else if (rand() < this.skill.mistakes * dt) this.mistakeT = 0.8 + rand();
 
     let throttle = 0, brake = 0;
+    if (this.drift && this.driftThrottle !== null && this.driftThrottle !== undefined) target = Math.max(target, speed + 1);
     if (speed < target - 0.8) throttle = clamp((target - speed) / 3, 0.3, 1);
     else if (speed > target + 0.3) brake = clamp(0.7 + (speed - target) * 0.15, 0.5, 1);
     else throttle = speed < target ? 0.3 : 0;
@@ -98,27 +102,55 @@ export class AIDriver {
     }
 
     // ---- stuck recovery ----
-    if (speed < 1.2 && throttle > 0.2 && !this.waiting) this.stuckT += dt; else this.stuckT = Math.max(0, this.stuckT - dt * 2);
+    const moving = v.vel.length();
+    if (v.speedKmh < -8 && this.reverseT <= 0) { throttle = 1; brake = 0; } // rolling backwards: in auto-reverse the throttle brakes
+    if (moving < 1.2 && throttle > 0.2 && !this.waiting) this.stuckT += dt; else this.stuckT = Math.max(0, this.stuckT - dt * 2);
+    const tg = r.tangent(this.idx);
+    this.wrongT = (fwd.x * tg.x + fwd.z * tg.z) < -0.3 ? (this.wrongT || 0) + dt : 0;
+    if (this.wrongT > 2.5) { this.respawn(); this.wrongT = 0; }
     if (this.stuckT > 2.2 && this.reverseT <= 0) { this.reverseT = 1.6; this.stuckT = 0; }
     if (this.reverseT > 0) { this.reverseT -= dt; throttle = 0; brake = 1; steer = -steer; }
     const rp = r.at(this.idx), offR = Math.hypot(rp.x - v.pos.x, rp.z - v.pos.z);
     this.offT = offR > r.hw + 14 ? (this.offT || 0) + dt : 0;
     if (v.flippedTime > 2 || v.inWater || this.offT > 3 || (v.pos.y < -1 && v.wheels.every(w => !w.contact))) { this.respawn(); this.offT = 0; }
 
+    if (this.drift && this.driftThrottle !== null && this.driftThrottle !== undefined && this.reverseT <= 0) { throttle = this.driftThrottle; brake = 0; }
     inp.throttle = throttle; inp.brake = brake; inp.steer = steer; inp.handbrake = this.handbrake || 0;
     inp.nitro = !this.traffic && v.spec.engine.nitroCap > 0 && throttle > 0.95 && speed > 20 && Math.abs(r.curv[r.advance(this.idx, 60)]) < 0.004 && v.eng.nitro > 1;
   }
 
+  /** drift controller: counter-steer toward the velocity, throttle holds the slip angle */
   driftSteer(steer, speed) {
-    // initiate with handbrake in corners, then hold a slip angle with counter-steer
     const v = this.v, r = this.route;
-    const c = r.curv[r.advance(this.idx, 15)];
-    const want = Math.abs(c) > 0.008 && speed > 12 ? Math.sign(c) * 28 : 0;
-    const slip = v.slipDeg;
-    this.handbrake = want !== 0 && Math.abs(slip) < 10 && speed > 14 ? 1 : 0;
-    if (want === 0) return steer;
-    const err = slip - want;
-    return clamp(steer * 0.5 - Math.sign(want) * clamp(Math.abs(slip) / 40, 0, 1) * 0.9 + err * 0.01, -1, 1);
+    const ahead = r.advance(this.idx, 12 + speed * 0.6);
+    let c = 0; for (let k = -6; k <= 6; k += 3) c += r.curv[r.wrap(ahead + k)]; c /= 5;
+    const lock = v.spec.steerLock * Math.PI / 180;
+    const beta = v.slipDeg * Math.PI / 180; // + = velocity to the right of the nose
+    const want = Math.abs(c) > 0.006 && speed > 9 ? -Math.sign(c) * 30 * Math.PI / 180 : 0;
+    this.driftWant = want;
+    // drifters hold a gear: 2nd for tight stuff, 3rd when fast
+    const wantGear = speed < 3 ? 1 : speed < 17 ? 2 : 3;
+    if (v.gear !== wantGear && v.shiftTimer <= 0 && v.gear !== -1) v.shift(Math.sign(wantGear - v.gear));
+    // initiation: handbrake + steer into the corner
+    this.kickT = Math.max(0, (this.kickT || 0) - 1 / 60);
+    if (want !== 0 && Math.abs(beta) < 0.12 && speed > 11 && this.kickT <= 0) this.kickT = 0.35;
+    this.handbrake = this.kickT > 0.15 ? 1 : 0;
+    if (want === 0 && Math.abs(beta) < 0.15) { this.driftThrottle = null; return steer; }
+    // path term: angle from the velocity direction to the look-ahead point
+    const tp = r.at(r.advance(this.idx, 10 + speed * 0.5));
+    const vel = v.vel, vx = vel.x, vz = vel.z, vl = Math.hypot(vx, vz) || 1;
+    const dx = tp.x - v.pos.x, dz = tp.z - v.pos.z;
+    const phi = Math.atan2((-vz * dx + vx * dz) / vl, (vx * dx + vz * dz) / vl); // + = target right of the velocity
+    let d = beta * 1.0 + phi * 0.9;
+    if (this.kickT > 0) d = -Math.sign(want) * lock * 0.7; // steer into the turn on the kick
+    const s = Math.max(-1, Math.min(1, d / lock));
+    // throttle: more when slip is below target, less above; lift if spinning
+    const err = Math.abs(want || beta) - Math.abs(beta);
+    let thr = 0.55 + err * 2.2;
+    if (Math.abs(beta) > 0.95) thr = 0;
+    if (speed > 22) thr -= (speed - 22) * 0.08;
+    this.driftThrottle = Math.max(0, Math.min(1, thr));
+    return s;
   }
 
   respawn() {

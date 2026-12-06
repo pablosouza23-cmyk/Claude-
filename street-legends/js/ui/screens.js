@@ -33,12 +33,13 @@ export class UI {
           <button class="btn" data-a="about">ℹ About & Licences</button>
         </div>
       </div>
-      <div class="profile panel" style="padding:14px 18px"><div class="cash">$${c.cash.toLocaleString()}</div><div>${esc(c.name)} · Level ${c.level} · Rep ${c.rep}</div><div class="mut">${esc(car.name)}</div></div>
+      <div class="profile panel acct" id="acct">${this.accountChip()}</div>
       <div class="foot">W/S throttle & brake · A/D steer · Space handbrake · Shift nitro · E/Q gears · C camera · R reset · F interact · M map · Esc pause</div>
     </div>`));
     el.onclick = e => {
       const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
       this.app.audio.init();
+      if (this.accountAction(a)) return;
       if (a === 'drive') this.app.startDrive();
       else if (a === 'events') this.showEvents();
       else if (a === 'garage') this.app.openGarage();
@@ -49,6 +50,82 @@ export class UI {
       else if (a === 'about') this.showAbout();
     };
   }
+
+  // ---------- account (Google via Supabase) ----------
+  cloudStatusText() {
+    const cl = this.app.cloud; if (!cl) return '';
+    const ago = cl.lastSync ? Math.max(0, Math.round((Date.now() - cl.lastSync) / 1000)) : null;
+    const pending = cl.queue.filter(q => cl.user && q.uid === cl.user.id).length + (cl.dirty ? 1 : 0);
+    if (cl.status === 'online') return `<span class="sync ok">☁ Synced${ago !== null ? ` ${ago < 60 ? ago + ' s' : Math.round(ago / 60) + ' min'} ago` : ''}${pending ? ` · ${pending} pending` : ''}</span>`;
+    if (cl.status === 'offline') return `<span class="sync warn">☁ Offline: ${pending} change${pending === 1 ? '' : 's'} will sync automatically</span>`;
+    if (cl.status === 'connecting') return '<span class="sync">☁ Connecting…</span>';
+    return '';
+  }
+  googleButton(label = 'Sign in with Google') {
+    return `<button class="gbtn" data-a="signin"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>${label}</span></button>`;
+  }
+  avatar(url, name, size = 44) {
+    return url ? `<img class="avatar" src="${esc(url)}" referrerpolicy="no-referrer" width="${size}" height="${size}" alt="">`
+      : `<span class="avatar ph" style="width:${size}px;height:${size}px;font-size:${size * 0.45}px">${esc((name || '?')[0].toUpperCase())}</span>`;
+  }
+  accountChip() {
+    const c = this.app.career.s, car = carById(c.current), cl = this.app.cloud;
+    const head = `<div class="cash">$${c.cash.toLocaleString()}</div>`;
+    if (cl && cl.signedIn) {
+      return `<div class="row" style="justify-content:flex-end">${this.avatar(c.avatar, c.name)}<div style="text-align:right">${head}<div><b>${esc(c.name)}</b> · Level ${c.level} · Rep ${c.rep}</div></div></div>
+        <div class="mut" style="font-size:12px">${esc(car.name)} · ID ${esc(c.playerId)}</div>${this.cloudStatusText()}
+        <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn sm" data-a="profile">Account</button><button class="btn sm" data-a="signout">Sign out</button></div>`;
+    }
+    const guest = `${head}<div>${esc(c.name)} · Level ${c.level} · Rep ${c.rep} <span class="tag">GUEST</span></div><div class="mut" style="font-size:12px">${esc(car.name)}</div>`;
+    if (cl && cl.configured) return `${guest}<div style="margin-top:8px">${this.googleButton()}</div><div class="mut" style="font-size:11.5px;margin-top:4px">Save your progress online and continue on any device.${cl.status === 'connecting' ? ' Connecting…' : ''}</div>`;
+    return `${guest}<div class="mut" style="font-size:11.5px;margin-top:6px;max-width:250px">Online accounts are not configured for this build. Progress is saved in this browser.</div>`;
+  }
+  accountAction(a) {
+    const cl = this.app.cloud;
+    if (!cl) return false;
+    if (a === 'signin') { cl.signInWithGoogle(); return true; }
+    if (a === 'signout') { if (confirm('Sign out? Your progress stays saved in your account.')) cl.signOut().then(() => this.showMenu()); return true; }
+    if (a === 'syncnow') { cl.dirty = true; cl.pump(); cl.flushProgress().catch(() => {}); cl.resync().then(() => this.onCloudChange()); return true; }
+    if (a === 'rename') {
+      const v = document.getElementById('acctname').value;
+      cl.rename(v).then(r => { this.app.hud.toast(r.ok ? 'Name updated' : r.reason, r.ok ? 'gold' : 'warn'); this.onCloudChange(); });
+      return true;
+    }
+    if (a === 'copyid') { if (navigator.clipboard) navigator.clipboard.writeText(this.app.career.s.playerId); this.app.hud.toast('Player ID copied'); return true; }
+    return false;
+  }
+  accountHTML() {
+    const cl = this.app.cloud;
+    if (!cl || !cl.signedIn) {
+      return `<div class="acctbox"><div><h3 style="margin:0">Guest profile</h3><div class="mut">Progress is saved only in this browser.</div></div>
+        ${cl && cl.configured ? `<div>${this.googleButton('Sign in with Google to save online')}</div>` : '<div class="mut">Online accounts are not configured for this build.</div>'}</div>`;
+    }
+    const p = cl.profile, tx = this.app.career.transactions || [];
+    const kind = { start: 'Starting cash', buy_car: 'Bought car', sell_car: 'Sold car', upgrade: 'Workshop', repair: 'Repair', service: 'Fuel station', event_reward: 'Event reward', championship: 'Championship', achievement: 'Achievement', daily: 'Daily challenge', level_up: 'Level up', online_race: 'Online race', activity_xp: 'Driving XP' };
+    const rows = tx.slice(0, 12).map(t => {
+      const what = (kind[t.kind] || t.kind) + (t.detail && t.detail.car ? ' · ' + ((carById(t.detail.car) || {}).name || t.detail.car) : '') + (t.detail && t.detail.event ? ' · ' + ((eventById(t.detail.event) || {}).name || '') : '');
+      const amt = Number(t.amount);
+      return `<div><span>${esc(what)} <span class="mut">${new Date(t.created_at).toLocaleString()}</span></span><span class="${amt >= 0 ? 'up' : 'down'}">${amt >= 0 ? '+' : '-'}$${Math.abs(amt).toLocaleString()}${Number(t.xp) ? ` · +${t.xp} XP` : ''}</span></div>`;
+    }).join('');
+    return `<div class="acctbox">
+      <div class="row" style="gap:16px">${this.avatar(p.avatar, p.username, 72)}
+        <div class="col" style="gap:4px">
+          <div class="row"><input class="txt" id="acctname" maxlength="20" value="${esc(p.username)}" style="width:200px"><button class="btn sm" data-a="rename">Save name</button></div>
+          <div class="mut">Player ID <b style="color:var(--txt)">${esc(p.publicId)}</b> <button class="btn sm" data-a="copyid">Copy</button></div>
+          <div class="mut">${esc(p.email || '')} · Signed in with ${p.provider === 'google' ? 'Google' : esc(p.provider)} · Member since ${new Date(p.created).toLocaleDateString()}</div>
+          <div>${this.cloudStatusText()}</div>
+        </div></div>
+      <div class="col" style="align-items:flex-end"><button class="btn sm" data-a="syncnow">Sync now</button><button class="btn sm" data-a="signout">Sign out</button></div>
+    </div>
+    <h3>Recent transactions</h3>
+    <div class="plist txlist">${rows || '<div class="mut">No transactions yet.</div>'}</div>`;
+  }
+  onCloudChange() {
+    if (!this.cur) return;
+    const chip = this.cur.querySelector('#acct'); if (chip) chip.innerHTML = this.accountChip();
+    const box = this.cur.querySelector('#acctsection'); if (box && !box.contains(document.activeElement)) box.innerHTML = this.accountHTML();
+  }
+
 
   // ---------- events ----------
   showEvents(back) {
@@ -107,8 +184,7 @@ export class UI {
     if (champDone) {
       const ce = eventById('c_legends'), place = res.champ.standings.findIndex(([n]) => n === c.name) + 1;
       const prize = ce.reward[place - 1] || 0;
-      if (prize) { this.app.career.earn(prize, ce.name); this.app.career.addXP(ce.xp * (champWin ? 1 : 0.5)); }
-      if (champWin) this.app.career.s.eventsDone[ce.id] = 1;
+      if (!res.champPaid) { res.champPaid = true; this.app.career.claimChampionship(ce, place, prize, ce.xp * (champWin ? 1 : 0.5)).then(r => { if (!r.ok) this.app.hud.toast('Championship prize refused: ' + r.reason, 'warn'); }); }
       body += `<h3>${champWin ? '🏆 CHAMPION!' : 'Championship finished: P' + place}${prize ? ` — prize $${prize.toLocaleString()}` : ''}</h3>`;
     }
     const el = this.mount(h(`<div class="screen dim"><div class="panel results">
@@ -240,18 +316,20 @@ export class UI {
     const el = this.mount(h(`<div class="screen dim"><div class="panel wide">
       <div class="head"><div class="title">${esc(c.name)} · <b>Level ${c.level}</b></div><button class="btn" data-a="back">Back</button></div>
       <div class="body">
+        <div id="acctsection">${this.accountHTML()}</div>
         <div class="bars"><div class="b"><span>XP</span><i><u style="width:${(c.xp / LEVEL_XP(c.level) * 100).toFixed(1)}%"></u></i><span>${c.xp.toLocaleString()}/${LEVEL_XP(c.level).toLocaleString()}</span></div></div>
         <div class="stats" style="grid-template-columns:repeat(4,1fr)">
           <span>Cash <b>$${c.cash.toLocaleString()}</b></span><span>Reputation <b>${c.rep}</b></span><span>Races <b>${c.stats.races}</b></span><span>Wins <b>${c.stats.wins}</b></span>
           <span>Distance <b>${c.stats.km.toFixed(1)} km</b></span><span>Top speed <b>${Math.round(c.stats.topSpeed)} km/h</b></span><span>Best drift <b>${c.records.bestDrift.toLocaleString()}</b></span><span>Best ¼ mile <b>${c.records.bestQuarter ? c.records.bestQuarter.toFixed(3) + ' s' : '—'}</b></span>
-          <span>Cars owned <b>${Object.keys(c.garage).length}</b></span><span>Engine swaps <b>${c.stats.swaps}</b></span><span>Player ID <b>${esc(c.playerId)}</b></span>
+          <span>Cars owned <b>${Object.keys(c.garage).length}</b></span><span>Engine swaps <b>${c.stats.swaps}</b></span><span>Saved in <b>${this.app.cloud && this.app.cloud.signedIn ? 'your account' : 'this browser'}</b></span>
         </div>
         <h3>Daily challenges <span class="mut" style="font-size:13px">(${c.daily.date})</span></h3>
         ${c.daily.list.map(d => `<div class="opt ${d.done ? 'on' : ''}"><div><div class="n">${esc(d.text)}</div><div class="d">${d.done ? 'Completed' : `Progress: ${typeof d.progress === 'number' ? (d.progress % 1 ? d.progress.toFixed(1) : Math.round(d.progress).toLocaleString()) : d.progress} / ${d.target.toLocaleString()}`}</div></div><div class="p">$${d.reward.toLocaleString()}</div></div>`).join('')}
         <h3>Achievements (${Object.keys(c.achievements).length}/${ACHIEVEMENTS.length})</h3>
         <div class="grid">${ACHIEVEMENTS.map(a => `<div class="card ${c.achievements[a.id] ? 'sel' : 'locked'}"><h3>${c.achievements[a.id] ? '🏆 ' : '🔒 '}${esc(a.name)}</h3><div class="meta">${esc(a.desc)}</div><div class="price">$${a.reward.toLocaleString()}</div></div>`).join('')}</div>
       </div></div></div>`));
-    el.onclick = e => { if (e.target.closest('[data-a=back]')) this.showMenu(); };
+    el.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; if (a === 'back') { this.showMenu(); return; } this.accountAction(a); };
+    el.onfocusin = () => { this.app.input.typing = true; }; el.onfocusout = () => { this.app.input.typing = false; };
   }
 
   // ---------- world map ----------

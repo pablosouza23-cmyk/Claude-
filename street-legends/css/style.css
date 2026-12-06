@@ -193,3 +193,16 @@ canvas.dyno { width: 100%; height: 190px; background: rgba(0,0,0,0.3); border-ra
 .garage .bottombar { max-width: calc(100vw - 800px); min-width: 420px; }
 .garage .tach { position: fixed; left: 340px; top: 24px; z-index: 21; font-size: 20px; font-weight: 900; color: var(--gold); text-shadow: 0 2px 6px rgba(0,0,0,0.8); font-variant-numeric: tabular-nums; }
 .garage .grid .opt { margin: 0; }
+
+/* accounts */
+.acct { min-width: 260px; text-align: right; }
+.avatar { border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,0.25); flex: none; }
+.avatar.ph { display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--acc), #7c4dff); font-weight: 900; color: #fff; }
+.gbtn { display: inline-flex; align-items: center; gap: 10px; padding: 9px 16px; border-radius: 6px; border: 1px solid #dadce0; background: #fff; color: #3c4043; font: 500 14px Roboto, Arial, sans-serif; cursor: pointer; }
+.gbtn:hover { box-shadow: 0 1px 3px rgba(0,0,0,0.3); background: #f8f9fa; }
+.sync { display: block; font-size: 12px; color: var(--mut); margin-top: 3px; }
+.sync.ok { color: #3ddc84; }
+.sync.warn { color: #ffb000; }
+.acctbox { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,0.03); margin-bottom: 14px; flex-wrap: wrap; }
+.txlist div { font-size: 13px; }
+.txt { background: rgba(255,255,255,0.07); border: 1px solid var(--line); color: var(--txt); border-radius: 8px; padding: 8px 10px; font: inherit; user-select: text; }

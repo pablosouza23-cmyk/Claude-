@@ -49,7 +49,7 @@ export class Net {
     this.chatLog = []; this.rankings = []; this.onlineIds = new Set(); this.status = 'Offline'; this.onChange = null;
     this.sendT = 0; this.boards = new Map(); this.timeOffset = 0; this.voice = null; this.pending = new Map(); this.reqId = 0;
   }
-  defaultUrl() { return location.protocol.startsWith('http') && location.host ? (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws' : 'ws://localhost:8080/ws'; }
+  defaultUrl() { const cfg = (typeof window !== 'undefined' && window.SL_CONFIG) || {}; if (cfg.multiplayerUrl) return cfg.multiplayerUrl; return location.protocol.startsWith('http') && location.host ? (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws' : 'ws://localhost:8080/ws'; }
   changed() { this.onChange && this.onChange(); }
   connect(url) {
     this.disconnect();
@@ -58,7 +58,7 @@ export class Net {
     let ws;
     try { ws = new WebSocket(url); } catch (e) { this.status = 'Invalid server address'; this.changed(); return; }
     this.ws = ws;
-    ws.onopen = () => { this.connected = true; this.status = 'Connected'; const c = this.app.career; this.send({ t: 'hello', name: c.s.name, playerId: c.s.playerId, car: c.s.current, cfg: c.cfg, friends: (c.s.friends || []).map(f => f.id) }); this.send({ t: 'listRooms' }); this.send({ t: 'rankings' }); this.changed(); };
+    ws.onopen = () => { this.connected = true; this.status = 'Connected'; const c = this.app.career; this.send({ t: 'hello', name: c.s.name, playerId: c.s.playerId, publicId: c.mode === 'cloud' ? c.s.playerId : null, car: c.s.current, cfg: c.cfg, friends: (c.s.friends || []).map(f => f.id) }); this.send({ t: 'listRooms' }); this.send({ t: 'rankings' }); this.changed(); };
     ws.onclose = () => { this.connected = false; this.status = 'Disconnected'; this.room = null; this.clearRemotes(); this.changed(); };
     ws.onerror = () => { this.status = 'Could not reach the server (is server/server.js running?)'; this.changed(); };
     ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } this.handle(m); };
@@ -159,7 +159,7 @@ export class Net {
     const me = m.results.find(r => r.id === this.id);
     const ev = eventById(m.eventId);
     const res = { event: ev, type: ev.type, rows: m.results.map(r => ({ name: r.name, time: r.time ?? 9999, isPlayer: r.id === this.id, car: r.carName || '' })), place: me ? me.place : m.results.length, win: me && me.place === 1, cash: me ? me.cash : 0, xp: me ? me.xp : 0, rep: me ? me.rep : 0, online: true };
-    c.earn(res.cash, 'Online race'); c.addXP(res.xp); c.addRep(res.rep);
+    c.claimOnline(res, me && me.claim).then(r => { if (!r.ok && r.reason !== 'unsigned') this.app.hud.toast('Online reward refused: ' + r.reason, 'warn'); });
     if (res.win) c.stat('wins', 1);
     if (s && s.race) s.race.state = 'finished';
     this.app.ui.showResults(res);

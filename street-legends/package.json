@@ -1,0 +1,17 @@
+{
+  "name": "street-legends",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Street Legends – browser racing game (three.js) with Supabase accounts and cloud saves",
+  "scripts": {
+    "test": "node tests/physics.test.mjs && node tests/world_ai.test.mjs && node tests/race.test.mjs && node tests/server.test.mjs && node tests/db.test.mjs && node tests/cloud.test.mjs",
+    "gen:catalog": "node tools/gen-catalog.mjs",
+    "build": "node tools/build.mjs"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.49.0",
+    "pg": "^8.13.0",
+    "ws": "^8.18.0"
+  }
+}

@@ -13,6 +13,7 @@ import {
 import { CarModel } from '../car/carModel.js';
 import { Vehicle } from '../physics/vehicle.js';
 import { esc } from '../ui/hud.js';
+import { reasonText } from '../cloud/cloud.js';
 
 const TT_TOP = 0.14;           // turntable surface height
 const ROOM = { x: 13, z: 10, h: 6.5 };
@@ -524,7 +525,7 @@ export class Garage {
         GEARBOX_LEVELS.forEach((g, i) => { s += opt('trans.level', i, g.name, `Shift time ${Math.round(g.shift * 1000)} ms${g.custom ? ' · adjustable ratios' : ''}`, g.price ? money(g.price) : 'Stock'); });
         if (gb.custom) {
           s += sec('GEAR RATIOS');
-          P.trans.ratios.forEach((r, i) => { s += slider(`trans.ratios.${i}`, `Gear ${i + 1}`, 0.45, 4.6, 0.01, reg(`trans.ratios.${i}`, v => v.toFixed(2))); });
+          P.trans.ratios.forEach((r, i) => { s += slider(`trans.ratios.${i}`, `Gear ${i + 1}`, 0.45, 5.6, 0.01, reg(`trans.ratios.${i}`, v => v.toFixed(2))); });
           s += slider('trans.final', 'Final drive', 2.4, 5.8, 0.01, reg('trans.final', v => v.toFixed(2)));
         } else s += note('Install a Close-Ratio or Sequential gearbox to adjust individual ratios.');
         s += sec('CLUTCH');
@@ -676,9 +677,13 @@ export class Garage {
     else if (a === 'install') this.install();
     else if (a === 'repair') {
       const cost = this.repairCost();
-      if (!c.spend(cost, 'Repair')) { this.toast('Not enough cash', 'warn'); return; }
-      this.curEntry().damage = 0; c.save(); app.audio.cash();
-      this.startInstall('Repairing body and mechanicals…', 'body', 2.2, () => { this.loadCar(this.carDef, this.pending, { damage: 0 }); this.toast('Car fully repaired', 'gold'); this.refreshAll(); });
+      if (cost > c.s.cash) { this.toast('Not enough cash', 'warn'); return; }
+      const req = c.repairCar();
+      this.startInstall('Repairing body and mechanicals…', 'body', 2.2, async () => {
+        const r = await req;
+        if (!r.ok) { this.toast(reasonText(r.reason), 'warn'); this.refreshAll(); return; }
+        app.audio.cash(); this.loadCar(this.carDef, this.pending, { damage: 0 }); this.toast(r.queued ? 'Car repaired (will sync when online)' : 'Car fully repaired', 'gold'); this.refreshAll();
+      });
     }
     else if (a === 'resettune') {
       const d = defaultConfig(this.carDef);
@@ -695,14 +700,23 @@ export class Garage {
     else if (a === 'workshop') { this.view = 'workshop'; this.loadCurrent(true); this.turn = 0; this.refreshAll(); }
     else if (a === 'buy') {
       const id = this.dealerSel, car = carById(id);
-      if (c.buyCar(id)) { app.audio.cash(); this.toast(`Bought the ${esc(car.name)}!`, 'gold'); this.pending = null; this.loadCurrent(false); this.dealerSel = id; this.refreshAll(); }
-      else this.toast('Cannot buy this car', 'warn');
+      t.disabled = true;
+      c.buyCar(id).then(r => {
+        if (r.ok) { app.audio.cash(); this.toast(`Bought the ${esc(car.name)}!${r.queued ? ' (will sync when online)' : ''}`, 'gold'); this.pending = null; this.loadCurrent(false); this.dealerSel = id; }
+        else this.toast(reasonText(r.reason), 'warn');
+        this.refreshAll();
+      });
     }
-    else if (a === 'select') { c.select(this.dealerSel); this.pending = null; this.loadCurrent(false); this.dealerSel = c.s.current; this.toast(`Now driving the ${esc(this.carDef.name)}`); this.refreshAll(); }
+    else if (a === 'select') { c.select(this.dealerSel).then(() => { this.pending = null; this.loadCurrent(false); this.dealerSel = c.s.current; this.toast(`Now driving the ${esc(this.carDef.name)}`); this.refreshAll(); }); }
     else if (a === 'sell') {
       const id = this.dealerSel, car = carById(id);
       if (!confirm(`Sell the ${car.name} for ${money(car.price * 0.55)}? All its upgrades go with it.`)) return;
-      const got = c.sellCar(id); if (got || car.price === 0) { app.audio.cash(); this.toast(`Sold for ${money(got)}`, 'gold'); this.dealerSel = null; this.pending = null; this.loadCurrent(false); this.refreshAll(); }
+      t.disabled = true;
+      c.sellCar(id).then(r => {
+        if (r.ok) { app.audio.cash(); this.toast(`Sold for ${money(r.value)}`, 'gold'); this.dealerSel = null; this.pending = null; this.loadCurrent(false); }
+        else this.toast(reasonText(r.reason), 'warn');
+        this.refreshAll();
+      });
     }
   }
   onInput(e, committed) {
@@ -796,11 +810,12 @@ export class Garage {
     const focus = engineWork ? 'engine' : wheelWork ? 'wheel' : (a.trans.level !== b.trans.level || a.trans.diff !== b.trans.diff || a.trans.clutch !== b.trans.clutch) ? 'rear' : 'body';
     const dur = price === 0 ? 0.8 : Math.min(5, 1.4 + changes.length * 0.45 + (a.engine !== b.engine ? 1.5 : 0));
     const label = price === 0 ? 'Applying setup…' : (changes.length === 1 ? `Installing: ${changes[0]}` : `Installing ${changes.length} changes…`);
-    this.startInstall(label, focus, dur, () => {
-      if (!c.spend(price, 'Workshop')) { this.toast('Not enough cash', 'warn'); return; }
-      if (a.engine !== b.engine) c.stat('swaps', 1);
-      if (a.induction !== b.induction && b.induction !== 'none') c.stat('inductionInstalls', 1);
-      c.setCfg(clone(b)); this.cfg = c.cfg; this.pending = clone(this.cfg);
+    // the purchase runs (server-validated when signed in) while the install animation plays
+    const req = c.installUpgrade(clone(b));
+    this.startInstall(label, focus, dur, async () => {
+      const r = await req;
+      if (!r.ok) { this.toast(reasonText(r.reason), 'warn'); this.cfg = c.cfg; this.loadCar(this.carDef, this.pending, { damage: this.curEntry().damage }); this.refreshAll(); return; }
+      this.cfg = c.cfg; this.pending = clone(this.cfg);
       this.loadCar(this.carDef, this.pending, { damage: this.curEntry().damage });
       if (price) this.app.audio.cash();
       const p = this.perf(this.carDef, this.cfg);

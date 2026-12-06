@@ -8,6 +8,7 @@
 // the positions it has received (no skipped checkpoints, no teleporting, plausible
 // speed), then times the race with its own clock.
 import http from 'node:http';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +27,9 @@ const COUNTDOWN_MS = 6000;
 const FINISH_GRACE_MS = 45000;  // after the first finisher, others get this long
 const MAX_RACE_MS = 20 * 60000;
 const REWARD_SCALE = 0.8;
+// Optional: shared secret with the database (public.server_secrets 'race_result_key'). When set,
+// each player's online result is signed so the claim_online_reward() function can verify it.
+const RESULT_SECRET = process.env.SL_RESULT_SECRET || '';
 
 // ---------- persistence ----------
 fs.mkdirSync(DATA, { recursive: true });
@@ -200,7 +204,15 @@ function endRace(r) {
     }
     persist();
   }
-  broadcastRoom(r, { t: 'raceResult', eventId: ev.id, results });
+  for (const id of r.players) {
+    const c = clients.get(id); if (!c) continue;
+    const rows = results.map(x => {
+      if (x.id !== id || !RESULT_SECRET || !c.publicId || x.dnf) return x;
+      const payload = JSON.stringify({ race: `${r.id}:${race.startAt}`, pid: c.publicId, place: x.place, cash: x.cash, xp: x.xp, rep: x.rep, exp: Math.floor(Date.now() / 1000) + 3600 });
+      return { ...x, claim: { payload, sig: crypto.createHmac('sha256', RESULT_SECRET).update(payload).digest('hex') } };
+    });
+    send(c, { t: 'raceResult', eventId: ev.id, results: rows });
+  }
   for (const c of clients.values()) send(c, { t: 'rankings', list: rankingList() });
   pushRoom(r); pushRoomList();
   log(`room ${r.id}: results ${results.map(x => `${x.place}.${x.name}${x.dnf ? '(' + x.dnf + ')' : ''}`).join(' ')}`);
@@ -247,6 +259,7 @@ function handle(c, m) {
     case 'hello':
       c.name = clean(m.name, 20) || 'Driver'; c.playerId = clean(m.playerId, 24) || c.id; c.car = clean(m.car, 24);
       c.cfg = m.cfg && typeof m.cfg === 'object' ? m.cfg : null; c.friends = Array.isArray(m.friends) ? m.friends.map(f => clean(f, 24)).slice(0, 200) : [];
+      c.publicId = /^SL-[0-9A-F]{8}$/.test(m.publicId || '') ? m.publicId : null;
       c.hello = true; pushPresence(); break;
     case 'listRooms': send(c, { t: 'rooms', rooms: roomList() }); break;
     case 'rankings': send(c, { t: 'rankings', list: rankingList() }); break;

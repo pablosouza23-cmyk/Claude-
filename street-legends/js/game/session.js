@@ -9,6 +9,7 @@ import { Race, DriftScorer, Championship } from '../race/raceManager.js';
 import { EVENTS, ROUTES, eventById, EVENT_TYPES } from '../race/events.js';
 import { Traffic } from './traffic.js';
 import { POI, REGIONS } from '../world/layout.js';
+import { reasonText } from '../cloud/cloud.js';
 
 const RIVAL_NAMES = ['Kenji "Ghost" Mori', 'Lena Voss', 'Marco Russo', 'Tasha Reid', 'Diego Alvarez', 'Yuki Tanaka', 'Omar Haddad', 'Sven Larsen'];
 const _v = new THREE.Vector3();
@@ -133,9 +134,9 @@ export class Session {
     const value = res.score !== undefined ? res.score : (res.bestLap && res.type === 'timeattack' ? res.bestLap : res.time);
     const lowerBetter = res.score === undefined;
     if (value && isFinite(value)) { res.pb = c.record(ev.id, value, lowerBetter); this.app.net && this.app.net.submitScore(ev.id, value, lowerBetter, this.player.def.name); }
-    c.earn(res.cash, ev.name); c.addXP(res.xp); c.addRep(res.rep);
-    c.s.eventsDone[ev.id] = Math.min(c.s.eventsDone[ev.id] || 99, res.place);
-    if (!this.app.testDrive) { c.s.garage[c.s.current].damage = this.player.veh.damage.body; c.save(); }
+    if (!this.app.testDrive) { c.s.garage[c.s.current].damage = this.player.veh.damage.body; c.save(); c.reportDrive(); }
+    // rewards: local for guests, decided by the server for signed-in players
+    c.claimEventReward(ev, res).then(r => { if (!r.ok) this.app.hud.toast('Reward not granted: ' + reasonText(r.reason), 'warn'); });
     if (this.champ) { this.champ.addResults(res); res.champ = { standings: this.champ.standings(), round: this.champ.round, total: this.champ.rounds.length, done: this.champ.done }; }
     setTimeout(() => this.app.ui.showResults(res), 2200);
   }
@@ -184,7 +185,7 @@ export class Session {
     // free-roam drift scoring
     if (!this.race) {
       this.drift.update(dt, pv);
-      for (const e of this.drift.events) if (e.type === 'bank' && e.pts > 2000) { app.career.addXP(Math.round(e.pts / 40)); }
+      for (const e of this.drift.events) if (e.type === 'bank' && e.pts > 2000) { app.career.addActivityXP(Math.round(e.pts / 40)); }
     }
     // events: audio / fx / damage visuals
     this.handleEvents(pv, this.player.model, true);
@@ -284,8 +285,17 @@ export class Session {
           const cost = Math.round((1 - pv.eng.nitro / Math.max(1, pv.spec.engine.nitroCap)) * 400) + Math.round(pv.damage.body * 3000);
           prompt = need || pv.damage.body > 0.02 ? `<b>Fuel Station</b><br><kbd>F</kbd> refill nitro & quick repair ($${cost})` : '<b>Fuel Station</b> — all topped up';
           if (app.input.take('interact') && (need || pv.damage.body > 0.02)) {
-            if (app.career.spend(cost, 'Fuel station')) { pv.refillNitro(); pv.repair(); app.career.s.garage[app.career.s.current].damage = 0; app.audio.cash(); app.hud.toast(`Serviced: -$${cost}`); }
-            else app.hud.toast('Not enough cash', 'warn');
+            const missing = pv.spec.engine.nitroCap > 0 ? 1 - pv.eng.nitro / pv.spec.engine.nitroCap : 0;
+            if (cost > app.career.s.cash) app.hud.toast('Not enough cash', 'warn');
+            else if (!this.servicing) {
+              this.servicing = true;
+              app.career.s.garage[app.career.s.current].damage = pv.damage.body; app.career.reportDrive();
+              app.career.serviceCar(missing, cost).then(r => {
+                this.servicing = false;
+                if (r.ok) { pv.refillNitro(); pv.repair(); this.player.model.repair(); app.audio.cash(); app.hud.toast(`Serviced: -$${cost}`); }
+                else app.hud.toast(reasonText(r.reason), 'warn');
+              });
+            }
           }
         }
       }

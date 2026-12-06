@@ -15,6 +15,7 @@ import { Garage } from './game/garage.js';
 import { HUD } from './ui/hud.js';
 import { UI } from './ui/screens.js';
 import { Net } from './net/net.js';
+import { createBrowserCloud } from './cloud/cloud.js';
 
 const SETTINGS_KEY = 'streetLegends.settings.v1';
 export const DEFAULT_SETTINGS = {
@@ -39,7 +40,18 @@ class App {
     try { const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'); if (s) return { ...DEFAULT_SETTINGS, ...s, assists: { ...DEFAULT_SETTINGS.assists, ...(s.assists || {}) }, volume: { ...DEFAULT_SETTINGS.volume, ...(s.volume || {}) } }; } catch (e) { /* ignore */ }
     return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
   }
-  saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); } catch (e) { /* ignore */ } }
+  saveSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); } catch (e) { /* ignore */ }
+    if (this.cloud && this.cloud.signedIn) this.cloud.saveSettings(this.settings);
+  }
+  /** settings stored in the account (another device) replace the local ones */
+  applyCloudSettings(remote) {
+    const d = DEFAULT_SETTINGS;
+    this.settings = { ...d, ...remote, assists: { ...d.assists, ...(remote.assists || {}) }, volume: { ...d.volume, ...(remote.volume || {}) } };
+    if (this.settings.keys) Object.assign(this.input.bind, this.settings.keys);
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); } catch (e) { /* ignore */ }
+    this.applySettings();
+  }
   assistSettings() { const a = this.settings.assists; return { abs: a.abs, tcs: a.tcs, esc: a.esc, autoGear: a.autoGear, steerAssist: a.steerAssist, countersteer: a.countersteer, steerSens: a.steerSens }; }
 
   async boot() {
@@ -65,6 +77,8 @@ class App {
     this.garage = new Garage(this);
     this.net = new Net(this);
     this.ui = new UI(this);
+    // accounts / cloud saves (only active when the build has Supabase configured)
+    this.cloud = await step(92, 'Connecting account…', () => createBrowserCloud(this));
     this.applySettings();
     addEventListener('resize', () => this.resize()); this.resize();
     this.career.on((type, data) => this.onCareer(type, data));
@@ -74,6 +88,7 @@ class App {
     this.last = performance.now();
     window.__app = this; // exposed for automated tests
     r.setAnimationLoop(t => this.frame(t));
+    this.cloud.init().catch(e => console.warn('cloud init', e));
   }
 
   applySettings() {
@@ -122,7 +137,7 @@ class App {
   }
   openGarage(tab) {
     this.audio.init();
-    if (this.session) { this.session.endRace(true); if (!this.testDrive && this.session.player) { this.career.s.garage[this.career.s.current].damage = this.session.player.veh.damage.body; this.career.save(); } }
+    if (this.session) { this.session.endRace(true); if (!this.testDrive && this.session.player) { this.career.s.garage[this.career.s.current].damage = this.session.player.veh.damage.body; this.career.save(); this.career.reportDrive(); } }
     this.testDrive = false;
     this.state = 'garage'; this.paused = false;
     this.hud.show(false); this.audio.stopAll(); if (this.session) { this.session.player && (this.session.player.voice = null); }

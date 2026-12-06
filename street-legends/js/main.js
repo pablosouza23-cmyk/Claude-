@@ -16,6 +16,8 @@ import { HUD } from './ui/hud.js';
 import { UI } from './ui/screens.js';
 import { Net } from './net/net.js';
 import { createBrowserCloud } from './cloud/cloud.js';
+import { preloadVehicleAssets } from './car/assetCar.js';
+import { CarModel } from './car/carModel.js';
 
 const SETTINGS_KEY = 'streetLegends.settings.v1';
 export const DEFAULT_SETTINGS = {
@@ -68,7 +70,9 @@ class App {
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.12, 30000);
     this.world = await step(15, 'Generating terrain, roads and city…', () => new World());
     this.worldView = await step(45, 'Building city, harbour, circuit and forests…', () => new WorldView(this.world, this.scene));
-    this.env = await step(75, 'Sky, weather and lighting…', () => new Environment(r, this.scene));
+    this.env = await step(70, 'Sky, weather and lighting…', () => new Environment(r, this.scene));
+    // rigged 3D vehicle assets (if one fails to load, that car falls back to its procedural model)
+    this.assetStatus = await step(78, 'Loading vehicle models…', () => preloadVehicleAssets(undefined, () => {}));
     this.fx = new FX(this.scene);
     this.post = new Post(r, this.scene, this.camera);
     this.rig = new CameraRig(this.camera);
@@ -159,6 +163,7 @@ class App {
     const dt = Math.min(0.05, raw); // long frames run in slow motion rather than tunnelling through walls
     this.fps = this.fps ? this.fps * 0.9 + (1 / raw) * 0.1 : 60;
     try {
+      CarModel.viewer = this.state === 'drive' ? this.camera.position : null;
       if (this.state === 'drive') this.frameDrive(dt);
       else if (this.state === 'garage') { this.garage.update(dt); this.garage.render(); }
       else if (this.state === 'menu') this.frameMenu(dt);

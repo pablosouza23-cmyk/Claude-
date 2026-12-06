@@ -2,7 +2,7 @@
 // audio, damage visuals, event markers, fuel stations, garage entrance.
 import * as THREE from '../vendor/three.module.js';
 import { Vehicle, PHYS_DT, collideVehicles } from '../physics/vehicle.js';
-import { CarModel } from '../car/carModel.js';
+import { createCarModel } from '../car/factory.js';
 import { computeSpec, defaultConfig } from '../data/parts.js';
 import { carById, CARS } from '../data/cars.js';
 import { Race, DriftScorer, Championship } from '../race/raceManager.js';
@@ -28,7 +28,7 @@ export class Session {
   }
 
   // ---------- cars ----------
-  addModel(def, cfg, spec) { const m = new CarModel(def, cfg, spec); this.scene.add(m.group); m.group.traverse(o => { if (o.isMesh) { o.castShadow = true; } }); return m; }
+  addModel(def, cfg, spec) { const m = createCarModel(def, cfg, spec); this.scene.add(m.group); m.group.traverse(o => { if (o.isMesh) { o.castShadow = true; } }); return m; }
   removeModel(m) { if (!m) return; this.scene.remove(m.group); m.dispose(); }
   spawnPlayer(at, cfgOverride) {
     const c = this.app.career, def = c.car, cfg = cfgOverride || c.cfg, spec = computeSpec(def, cfg);

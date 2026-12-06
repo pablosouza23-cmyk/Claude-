@@ -1,0 +1,41 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>asset car preview</title>
+<style>body{margin:0;background:#222}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../js/vendor/three.module.js","three/addons/":"../js/vendor/addons/"}}</script></head><body>
+<script type="module">
+// Developer preview of rigged asset cars: ?car=aurora&open=doors,hood,trunk&steer=0.5&cx=&cy=&cz=&tx=&ty=&tz=&fov=&dist=&lights=1&susp=0.05&cockpit=1
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { carById } from '../js/data/cars.js';
+import { defaultConfig, computeSpec } from '../js/data/parts.js';
+import { preloadVehicleAssets, AssetCarModel } from '../js/car/assetCar.js';
+import { Vehicle } from '../js/physics/vehicle.js';
+const q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9aa6b2);
+scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(6, 12, 5); sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); sun.shadow.mapSize.set(2048, 2048);
+scene.add(sun, new THREE.HemisphereLight(0xffffff, 0x445566, 0.5));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0x4d5258, roughness: 0.75 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const st = await preloadVehicleAssets([q.get('car') || 'aurora']);
+const def = carById(q.get('car') || 'aurora'); const cfg = defaultConfig(def);
+if (q.get('paint')) cfg.visual.paint = '#' + q.get('paint');
+if (q.get('finish')) cfg.visual.finish = q.get('finish');
+if (q.get('neon')) cfg.visual.neon = '#00e5ff';
+if (q.get('induction')) cfg.induction = q.get('induction');
+const spec = computeSpec(def, cfg); const v = new Vehicle(spec);
+const m = new AssetCarModel(def, cfg, spec); scene.add(m.group); m.group.position.y = spec.cgHeight;
+m.group.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+const open = (q.get('open') || '').split(',');
+m.doorTarget = open.includes('doors') ? 1 : 0; m.hoodTarget = open.includes('hood') ? 1 : 0; m.trunkTarget = open.includes('trunk') ? 1 : 0;
+m.setLights(!!q.get('lights'));
+for (const w of v.wheels) { w.steer = (w.front ? 1 : 0) * +(q.get('steer') || 0) * 0.5; w.comp = Math.min(w.travel, w.comp + +(q.get('susp') || 0)); }
+v.input.steer = +(q.get('steer') || 0); v.input.brake = q.get('brake') ? 1 : 0;
+for (let k = 0; k < 120; k++) m.update(v, 0.05, q.get('cockpit') ? 'cockpit' : 'chase');
+const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 35), innerWidth / innerHeight, 0.02, 200);
+if (q.get('cockpit')) { const e = m.group.localToWorld(m.eye.clone()); cam.position.copy(e); cam.lookAt(m.group.localToWorld(m.eye.clone().add(new THREE.Vector3(+(q.get('lx') || 0), +(q.get('ly') || -0.15), -1)))); }
+else { cam.position.set(+(q.get('cx') ?? 5), +(q.get('cy') ?? 2), +(q.get('cz') ?? 6)); cam.lookAt(+(q.get('tx') || 0), +(q.get('ty') || 0.5), +(q.get('tz') || 0)); }
+r.render(scene, cam);
+let tris = 0; m.group.traverse(o => { if (o.isMesh && o.visible) { const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+console.log('asset status', JSON.stringify(st), 'render tris', r.info.render.triangles, 'calls', r.info.render.calls);
+window.done = true;
+</script></body></html>

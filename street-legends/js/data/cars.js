@@ -84,6 +84,13 @@ export const CARS = [
       gears: [3.08, 2.19, 1.63, 1.29, 1.03, 0.84, 0.69], final: 4.44, tyreRadius: 0.35, dragCd: 0.31, frontalArea: 1.95,
       steerLock: 36, brakeTorque: 5200, susp: { k: 68000, travel: 0.11 }, stockTurbo: 'twin', diff: 'lsd',
       body: { style: 'supercar', len: 4.61, wid: 1.98, hei: 1.21, color: '#c4141c', rims: 'spoke5' }, unlockLevel: 9 }),
+  // Rigged 3D asset (models/cars/aurora, CC BY 4.0 – see models/cars/aurora/LICENSE.txt). Physics
+  // dimensions are measured from the model: 2.80 m wheelbase, 1.95 m track, 0.385 m tyres.
+  C({ id: 'aurora', name: 'Aurora GT Concept', category: 'Supercar', price: 185000, year: 2024,
+      engine: 'V8_50', drivetrain: 'AWD', mass: 1460, wheelbase: 2.80, track: 1.95, cgHeight: 0.43, frontBias: 0.49,
+      gears: [3.18, 2.19, 1.65, 1.31, 1.08, 0.88], final: 3.55, tyreRadius: 0.385, dragCd: 0.30, frontalArea: 2.05,
+      steerLock: 34, brakeTorque: 5400, susp: { k: 66000, travel: 0.11 }, stockTurbo: 'twin', diff: 'lsd',
+      body: { style: 'supercar', len: 4.36, wid: 2.22, hei: 1.15, color: '#a50012', rims: 'turbine' }, asset: 'aurora', unlockLevel: 7 }),
   C({ id: 'hyper', name: 'Aurelion Vortex Hyper', category: 'Hypercar', price: 1800000, year: 2024,
       engine: 'V12_65', drivetrain: 'AWD', mass: 1550, wheelbase: 2.7, track: 1.7, cgHeight: 0.38, frontBias: 0.42,
       gears: [3.07, 2.24, 1.75, 1.41, 1.15, 0.94, 0.78], final: 3.7, tyreRadius: 0.36, dragCd: 0.33, frontalArea: 1.95,

@@ -10,7 +10,7 @@ import {
   CLUTCH_LEVELS, DIFFS, BRAKE_LEVELS, WEIGHT_LEVELS, VISUAL, VISUAL_PRICES, RIM_SIZES,
   defaultConfig, computeSpec, estimatePerformance, powerCurve, piClass, upgradePrice, engineTorqueAt, steadyBoost,
 } from '../data/parts.js';
-import { CarModel } from '../car/carModel.js';
+import { createCarModel, usesAsset } from '../car/factory.js';
 import { Vehicle } from '../physics/vehicle.js';
 import { esc } from '../ui/hud.js';
 import { reasonText } from '../cloud/cloud.js';
@@ -136,14 +136,14 @@ export class Garage {
   loadCar(def, cfg, opts = {}) {
     if (this.model) { this.turntable.remove(this.model.group); this.model.dispose(); }
     const spec = computeSpec(def, cfg);
-    const m = new CarModel(def, cfg, spec);
+    const m = createCarModel(def, cfg, spec);
     m.group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     m.group.position.set(0, TT_TOP + spec.cgHeight, 0);
     this.turntable.add(m.group);
     const veh = new Vehicle(spec); veh.gear = 0;
     veh.telemetry = () => ({ speed: 0, rpm: this.eng.on ? this.eng.rpm : 0, redline: spec.engine.redline, gear: 'N', boost: this.eng.boost, hasTurbo: spec.engine.induction !== 'none' });
     // keep the hood / door state across rebuilds
-    if (this.model) { m.hoodOpen = this.model.hoodOpen; m.hoodTarget = this.model.hoodTarget; m.doorOpen = this.model.doorOpen; m.doorTarget = this.model.doorTarget; m.setLights(this.model.lightsOn); }
+    if (this.model) { m.hoodOpen = this.model.hoodOpen; m.hoodTarget = this.model.hoodTarget; m.doorOpen = this.model.doorOpen; m.doorTarget = this.model.doorTarget; if (m.trunkTarget !== undefined) { m.trunkOpen = this.model.trunkOpen || 0; m.trunkTarget = this.model.trunkTarget || 0; } m.setLights(this.model.lightsOn); }
     this.model = m; this.veh = veh; this.spec = spec; this.def = def;
     m.update(veh, 0.016, this.mode === 'cockpit' ? 'cockpit' : 'chase');
     // show stored body damage on the workshop car
@@ -403,7 +403,7 @@ export class Garage {
     const mb = (a, label, on) => `<button class="btn sm ${on ? 'primary' : ''}" data-a="${a}">${label}</button>`;
     let html = '';
     html += mb('mode:orbit', '🎥 Orbit', this.mode === 'orbit') + mb('mode:walk', '🚶 Walk', this.mode === 'walk') + mb('mode:cockpit', '💺 Sit in car', this.mode === 'cockpit');
-    html += mb('hood', m && m.hoodTarget ? 'Close hood' : 'Open hood') + mb('doors', m && m.doorTarget ? 'Close doors' : 'Open doors') + mb('lights', m && m.lightsOn ? 'Lights off' : 'Lights on');
+    html += mb('hood', m && m.hoodTarget ? 'Close hood' : 'Open hood') + mb('doors', m && m.doorTarget ? 'Close doors' : 'Open doors') + (m && m.trunkTarget !== undefined ? mb('trunk', m.trunkTarget ? 'Close trunk' : 'Open trunk') : '') + mb('lights', m && m.lightsOn ? 'Lights off' : 'Lights on');
     if (this.view === 'workshop') {
       html += mb('engine', eng ? '■ Stop engine' : '▶ Start engine', eng);
       html += `<button class="btn sm cyan" data-a="test">🏁 Test drive${this.dirty() ? ' (with preview parts)' : ''}</button>`;
@@ -566,6 +566,14 @@ export class Garage {
         return s;
       }
       case 'rims': {
+        if (usesAsset(car)) {
+          let s = note('This car uses its factory-modelled wheels (rims, tyres, drilled discs and calipers are part of the 3D model), so rim style and diameter are fixed. Colours and track width can still be changed.');
+          s += sec('FITMENT') + slider('rimOffset', 'Offset (track width)', -10, 30, 1, reg('rimOffset', v => (v > 0 ? '+' : '') + v + ' mm'));
+          s += sec('COLOURS');
+          s += `<div class="slider"><div class="l"><span>Rim colour</span><input type="color" data-path="visual.rimColor" value="${P.visual.rimColor}"></div></div>`;
+          s += `<div class="slider"><div class="l"><span>Caliper colour</span><input type="color" data-path="visual.caliperColor" value="${P.visual.caliperColor}"></div></div>`;
+          return s;
+        }
         let s = sec('RIM STYLE');
         s += `<div class="grid" style="grid-template-columns:1fr 1fr;gap:6px">${VISUAL.rims.map(r => opt('visual.rims', r, r[0].toUpperCase() + r.slice(1), '', money(VISUAL_PRICES.rims))).join('')}</div>`;
         s += sec('SIZE & FITMENT');
@@ -577,6 +585,7 @@ export class Garage {
         return s;
       }
       case 'body': {
+        if (usesAsset(car)) return note('This car keeps its factory bodywork and aerodynamics: it is a detailed 3D model, so bolt-on body kit parts cannot be fitted to it. Paint, finish, two-tone, glass, neon and plate are in the Paint tab.');
         const names = { frontBumper: 'Front bumper', rearBumper: 'Rear bumper', skirts: 'Side skirts', spoiler: 'Spoiler / wing', hood: 'Hood', mirrors: 'Mirrors', headlights: 'Headlights', taillights: 'Taillights' };
         let s = note('Splitters, diffusers and wings add real downforce (and drag) in the physics.');
         for (const k of Object.keys(names)) {
@@ -594,10 +603,12 @@ export class Garage {
         s += `<div class="slider"><div class="l"><span>Custom colour</span><input type="color" data-path="visual.paint" value="${V.paint}"></div></div>`;
         s += `<div class="lv">${VISUAL.finish.map(f => `<button class="btn sm ${V.finish === f ? 'on' : ''}" data-path="visual.finish" data-v='"${f}"'>${f}${VISUAL_PRICES.finish[f] && I.visual.finish !== f ? ' ' + money(VISUAL_PRICES.finish[f]) : ''}</button>`).join('')}</div>`;
         s += sec('LIVERY');
-        s += `<div class="lv">${VISUAL.livery.map((n, i) => `<button class="btn sm ${V.livery === i ? 'on' : ''}" data-path="visual.livery" data-v="${i}">${esc(n)}</button>`).join('')}</div>`;
+        const liveries = usesAsset(car) ? [0, 4] : VISUAL.livery.map((_, i) => i);
+        if (usesAsset(car)) s += note('Two-tone colours the lower body panels of this model; painted graphics are not available for it.');
+        s += `<div class="lv">${liveries.map(i => `<button class="btn sm ${V.livery === i ? 'on' : ''}" data-path="visual.livery" data-v="${i}">${esc(VISUAL.livery[i])}</button>`).join('')}</div>`;
         s += `<div class="slider"><div class="l"><span>Livery colour</span><input type="color" data-path="visual.liveryColor" value="${V.liveryColor}"></div></div>`;
         s += `<div class="slider"><div class="l"><span>Second colour</span><input type="color" data-path="visual.liveryColor2" value="${V.liveryColor2}"></div></div>`;
-        s += `<div class="slider"><div class="l"><span>Race number</span><input type="number" min="1" max="99" data-path="visual.number" value="${V.number}" style="width:70px"></div></div>`;
+        if (!usesAsset(car)) s += `<div class="slider"><div class="l"><span>Race number</span><input type="number" min="1" max="99" data-path="visual.number" value="${V.number}" style="width:70px"></div></div>`;
         s += sec('GLASS, NEON & PLATE');
         s += slider('visual.tint', 'Window tint', 0, 0.95, 0.05, reg('visual.tint', v => Math.round(v * 100) + '%'));
         s += `<div class="lv"><button class="btn sm ${!V.neon ? 'on' : ''}" data-path="visual.neon" data-v="null">No neon</button>${['#00e5ff', '#ff2d55', '#7c4dff', '#76ff03', '#ffd400', '#ffffff'].map(c => `<button class="btn sm ${V.neon === c ? 'on' : ''}" data-path="visual.neon" data-v='"${c}"'><span style="color:${c}">●</span> Neon</button>`).join('')}</div>`;
@@ -671,6 +682,7 @@ export class Garage {
     if (a.startsWith('mode:')) this.setMode(a.slice(5));
     else if (a === 'hood') this.toggleHood();
     else if (a === 'doors') this.toggleDoors();
+    else if (a === 'trunk') { this.model.trunkTarget = this.model.trunkTarget ? 0 : 1; this.app.audio.click(); this.refreshBottom(); }
     else if (a === 'lights') this.toggleLights();
     else if (a === 'engine') { if (this.eng.on) this.stopEngine(); else this.startEngine(); }
     else if (a === 'revert') { this.pending = clone(this.cfg); this.loadCar(this.carDef, this.pending, { damage: this.curEntry().damage }); this.refreshAll(); }

@@ -1,7 +1,6 @@
 // Multiplayer client: rooms, presence/friends, chat, remote cars (interpolated),
 // server-validated online races, leaderboards, WebRTC voice (opt-in, mic permission).
 import * as THREE from '../vendor/three.module.js';
-import { CarModel } from '../car/carModel.js';
 import { carById } from '../data/cars.js';
 import { computeSpec, normaliseConfig } from '../data/parts.js';
 import { eventById } from '../race/events.js';

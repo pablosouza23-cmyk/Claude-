@@ -1,0 +1,15 @@
+Model: "Car Concept" from the Khronos glTF Sample Assets
+  Artist: Eric Chadwick. Owner: Darmstadt Graphics Group GmbH (2024).
+  Based on "Free Concept Car 004" by Unity Fan (public domain, CC0).
+  Licence: Creative Commons Attribution 4.0 International (CC BY 4.0)
+  https://creativecommons.org/licenses/by/4.0/
+  Source: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+
+Changes made for Street Legends:
+  - Khronos and 3D Commerce logos (trademarks, not covered by CC BY) removed: the emblem
+    texture is replaced by Street Legends artwork, the logo areas of the tyre sidewall
+    texture are painted over.
+  - Material variants (KHR_materials_variants) removed.
+  - Geometry compressed with EXT_meshopt_compression; LOD1/LOD2 generated with meshoptimizer.
+  - In game the car is re-rigged (wheels, steering, suspension, doors, hood, rear clam,
+    pedals) and its paint, rims, calipers, glass and dashboard are driven by the game.

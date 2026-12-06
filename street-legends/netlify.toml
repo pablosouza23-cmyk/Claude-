@@ -1,0 +1,24 @@
+# Netlify configuration for Street Legends.
+# In the Netlify UI set "Base directory" to `street-legends` (the repository root holds
+# another site). Environment variables (Site settings → Environment variables):
+#   SUPABASE_URL        https://<project>.supabase.co        (public)
+#   SUPABASE_ANON_KEY   the project's anon / publishable key  (public by design; protected by RLS)
+#   SL_MULTIPLAYER_URL  wss://your-multiplayer-host/ws        (optional; the Node server cannot run on Netlify)
+# Never add the Supabase service_role key here: the build refuses it.
+[build]
+  base = "street-legends"
+  command = "node tools/build.mjs"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Deploy previews and branch deploys get the same build; point them at a staging Supabase
+# project by setting the variables per context in the Netlify UI if you have one.
+[context.deploy-preview]
+  command = "node tools/build.mjs"
+
+[[redirects]]
+  from = "/play"
+  to = "/play/"
+  status = 301

@@ -22,6 +22,7 @@ export class UI {
     const el = this.mount(h(`<div class="screen menu">
       <div>
         <div class="logo">STREET <span>LEGENDS</span></div><div class="sub">ULTIMATE DRIVING</div>
+        ${(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) ? '<div class="touchnote panel">Driving needs a keyboard or a gamepad. On this touch device you can sign in, manage your account and browse the garage; connect a controller to drive.</div>' : ''}
         <div class="items">
           <button class="btn" data-a="drive">▶ Free Roam</button>
           <button class="btn" data-a="events">🏁 Career Events</button>
@@ -438,7 +439,7 @@ export class UI {
       <div class="head"><div class="title">About & <b>Licences</b></div><button class="btn" data-a="back">Back</button></div>
       <div class="body" style="line-height:1.6;font-size:14px">
         <p><b>Street Legends – Ultimate Driving</b> is a browser racing game built with <b>three.js</b> (MIT licence, bundled in <code>js/vendor</code>, licence text in <code>js/vendor/THREE_LICENSE</code>).</p>
-        <p>Everything else was written for this project: the vehicle physics, the procedural cars, world, textures and the synthesised audio. <b>No third-party models, textures or sounds were downloaded or used.</b> Car and brand names are fictional.</p>
+        <p>Everything else was written for this project: the vehicle physics, the procedural cars, world, textures and the synthesised audio. The <b>Aurora GT Concept</b> uses the model “Car Concept” by Eric Chadwick / Darmstadt Graphics Group GmbH (based on a CC0 model by Unity Fan), licensed <b>CC BY 4.0</b>, modified for the game (logos removed, re-rigged). Accounts use Supabase (supabase-js, MIT). Car and brand names are fictional.</p>
         <p>Physics: 240 Hz rigid body with raycast suspension, Pacejka-style combined-slip tyres, engine torque curves, turbo/supercharger spool, nitro, clutch, gearbox, open/LSD/locked differentials, FWD/RWD/AWD, tyre temperature and wear, weight transfer, ABS/TCS/ESC, aerodynamic drag and downforce, and damage.</p>
         <p>Multiplayer uses the included Node.js server (<code>server/server.js</code>, needs the <code>ws</code> package, MIT). Voice chat is peer-to-peer WebRTC and only starts after you grant microphone permission.</p>
       </div></div></div>`));

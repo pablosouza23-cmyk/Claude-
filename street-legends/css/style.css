@@ -206,3 +206,13 @@ canvas.dyno { width: 100%; height: 190px; background: rgba(0,0,0,0.3); border-ra
 .acctbox { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,0.03); margin-bottom: 14px; flex-wrap: wrap; }
 .txlist div { font-size: 13px; }
 .txt { background: rgba(255,255,255,0.07); border: 1px solid var(--line); color: var(--txt); border-radius: 8px; padding: 8px 10px; font: inherit; user-select: text; }
+
+.touchnote { margin-top: 14px; padding: 10px 14px; max-width: 88vw; font-size: 13px; }
+@media (max-width: 760px) {
+  .menu { padding-left: 4vw; align-items: flex-start; padding-top: 30vh; overflow: auto; }
+  .menu .logo { font-size: 38px; }
+  .menu .items { width: 88vw; }
+  .menu .profile { top: 10px; right: 10px; left: 10px; }
+  .menu .foot { display: none; }
+  .wide { width: 98vw; height: 96vh; padding: 14px; }
+}

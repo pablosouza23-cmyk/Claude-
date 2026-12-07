@@ -1,17 +1,19 @@
 # Netlify configuration for Street Legends.
-# In the Netlify UI set "Base directory" to `street-legends` (the repository root holds
-# another site). Environment variables (Site settings → Environment variables):
-#   SUPABASE_URL        https://<project>.supabase.co        (public)
-#   SUPABASE_ANON_KEY   the project's anon / publishable key  (public by design; protected by RLS)
-#   SL_MULTIPLAYER_URL  wss://your-multiplayer-host/ws        (optional; the Node server cannot run on Netlify)
-# Never add the Supabase service_role key here: the build refuses it.
+# When deploying from Git, set "Base directory" to `street-legends` in the Netlify UI
+# (the repository root holds another site); `netlify deploy` uploads this folder directly.
+# The backend is the Lovable Cloud (Supabase) project "Street Legends Backend". Its URL and
+# publishable key below are PUBLIC values (they are sent to every browser; Row Level
+# Security and server functions protect the data). Never put a service_role / secret key
+# here: tools/build.mjs refuses to build with one.
+#   SL_MULTIPLAYER_URL  wss://your-multiplayer-host/ws  (optional; the Node server cannot run on Netlify)
 [build]
-  base = "street-legends"
   command = "node tools/build.mjs"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "22"
+  SUPABASE_URL = "https://c--cca598fe-6488-4e80-9dfe-83bb7d094797-prod.lovable.cloud"
+  SUPABASE_ANON_KEY = "sb_publishable_CtGTd7yPmomQHS-NAidDxg_pwZC2SBv"
 
 # Deploy previews and branch deploys get the same build; point them at a staging Supabase
 # project by setting the variables per context in the Netlify UI if you have one.

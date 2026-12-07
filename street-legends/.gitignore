@@ -1,3 +1,4 @@
-node_modules/
-dist/
 .cache/
+.netlify
+dist/
+node_modules/

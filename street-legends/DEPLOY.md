@@ -1,5 +1,13 @@
 # Deploying Street Legends
 
+## Current deployment
+- **Site:** https://street-legends-game-k2nc.netlify.app (landing page at `/`, game at `/play/`), Netlify project `street-legends-game-k2nc`.
+- **Backend:** Lovable Cloud project "Street Legends Backend" (Supabase under the hood, `https://c--cca598fe-6488-4e80-9dfe-83bb7d094797-prod.lovable.cloud`). The migrations in `supabase/migrations/` were applied to it with SQL, and their checksums match the tested local database exactly. The game itself is not built in Lovable; the Lovable project only provides the database, auth and a small status page.
+- **Google sign-in** is enabled in Lovable Cloud. In Lovable → More → Users → Auth settings → Advanced, add `https://street-legends-game-k2nc.netlify.app/**` to **Redirect URLs** (and set it as the Site URL). The game cannot complete a Google login on that domain until this is done.
+- **Netlify visitor access:** new projects in this team start with "Require team login" on. Turn it off under Project configuration → Access & security → Visitor access, otherwise the public sees a Netlify login page.
+
+The rest of this guide describes how to set the same thing up from scratch with your own Supabase project.
+
 The browser game is a static site (three.js) published on **Netlify**. Accounts, cloud saves and player data use **Supabase** (Auth with Google + Postgres). Online races need the small **Node multiplayer server** (`server/`). Netlify cannot host it because it holds WebSocket connections open, so it runs on any Node host.
 
 ```

@@ -43,7 +43,7 @@
     } else {
       buy = '<a class="btn btn--ghost btn--sm" data-buy-for="' + esc(p.slug) + '" href="' + esc(p.url) + '">Ver detalhes</a>';
     }
-    var msg = (cfg.waProduct || 'Olá! Tenho interesse no {produto} disponível na BiniiPhones. Poderia me passar mais informações?').replace('{produto}', p.name);
+    var msg = (cfg.waProduct || 'Olá! Tenho interesse no {produto} disponível na BINI iPhones. Poderia me passar mais informações?').replace('{produto}', p.name);
     return '<li class="card">' +
       '<a class="card__media skel" href="' + esc(p.url) + '" tabindex="-1" aria-hidden="true">' +
         '<img' + (p.images.alt ? ' class="has-alt"' : '') + ' src="' + esc(p.images.main) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async" width="600" height="600">' +

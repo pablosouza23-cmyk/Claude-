@@ -233,6 +233,16 @@
     });
   });
 
+  /* Filtro rápido por linha (Coleção iPhone) */
+  $$('[data-linefilter]').forEach(function (bar) {
+    var sec = bar.parentNode;
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-line]'); if (!b || !bar.contains(b)) return;
+      $$('[data-line]', bar).forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      $$('.grid > [data-line]', sec).forEach(function (c) { c.hidden = !!b.dataset.line && c.dataset.line !== b.dataset.line; });
+    });
+  });
+
   /* Skeleton das imagens */
   $$('.skel img').forEach(function (img) {
     var box = img.closest('.skel'), ok = function () { box.classList.add('is-ready'); };
@@ -248,7 +258,7 @@
   window.BiniiWa = waUrl;
   function cartMessage() {
     var lines = cart.map(function (i) { return '• ' + i.qty + 'x ' + i.name + (i.opts ? ' (' + i.opts + ')' : '') + (i.price ? ' — ' + money(i.price * i.qty) : ''); });
-    return 'Olá! Quero finalizar este pedido na BiniiPhones:\n' + lines.join('\n') + (total() ? '\nTotal: ' + money(total()) : '');
+    return 'Olá! Quero finalizar este pedido na BINI iPhones:\n' + lines.join('\n') + (total() ? '\nTotal: ' + money(total()) : '');
   }
   function checkoutUrl() {
     if (!CFG.wpUrl || !cart.length || cart.some(function (i) { return !i.wcId || !i.price; })) return null;
@@ -336,7 +346,7 @@
       $$('[data-ask-hint]').forEach(function (h) { h.hidden = !!p.price; });
       $$('[data-buy-hint]').forEach(function (h) { h.hidden = !needs || !P.price; });
       var opts = [sel.storage, sel.color].filter(Boolean).join(', ');
-      var msg = (CFG.waProduct || 'Olá! Tenho interesse no {produto} disponível na BiniiPhones. Poderia me passar mais informações?').replace('{produto}', P.name + (opts ? ' (' + opts + ')' : ''));
+      var msg = (CFG.waProduct || 'Olá! Tenho interesse no {produto} disponível na BINI iPhones. Poderia me passar mais informações?').replace('{produto}', P.name + (opts ? ' (' + opts + ')' : ''));
       $$('[data-pwa]').forEach(function (a) { a.href = waUrl(msg); });
       $$('[data-sel-label]').forEach(function (s) { s.textContent = sel[s.dataset.selLabel] || 'escolha'; });
       var bb = $('.buybar strong'); if (bb) bb.innerHTML = p.price ? money(p.price) : esc(CFG.askLabel || 'Consultar preço');

@@ -1,24 +1,62 @@
 {
-  "storeName": "BiniiPhones",
+  "storeName": "BINI iPhones",
   "whatsapp": "",
-  "whatsappGeneral": "Olá! Vim pelo site da BiniiPhones e gostaria de atendimento.",
-  "whatsappProduct": "Olá! Tenho interesse no {produto} disponível na BiniiPhones. Poderia me passar mais informações?",
-  "installments": 12,
+  "whatsappGeneral": "Olá! Vim pelo site da BINI iPhones e gostaria de atendimento.",
+  "whatsappProduct": "Olá! Tenho interesse no {produto} disponível na BINI iPhones. Poderia me passar mais informações?",
+  "installments": 0,
   "interestFree": false,
   "askLabel": "Consultar preço",
   "mode3d": "auto",
-  "instagram": { "handle": "@biniiphones", "url": "https://www.instagram.com/biniiphones/", "images": [] },
-  "legal": { "companyName": "", "cnpj": "", "address": "", "email": "", "phone": "", "hours": "", "warranty": "", "shippingNote": "", "returnsDays": 7 },
+  "instagram": {
+    "handle": "@biniiphones",
+    "url": "https://www.instagram.com/biniiphones/",
+    "images": []
+  },
+  "legal": {
+    "companyName": "",
+    "cnpj": "",
+    "address": "",
+    "email": "",
+    "phone": "",
+    "hours": "",
+    "warranty": "",
+    "shippingNote": "",
+    "returnsDays": 7
+  },
   "hero": {
-    "lines": ["Seu próximo", "iPhone começa", "aqui."],
-    "sub": "Descubra uma experiência premium em tecnologia com a BiniiPhones.",
-    "model": "plateau", "color": "#d9dad6", "caption": "iPhone 18 Pro em Prateado"
+    "eyebrow": "iPhone 18 Pro",
+    "title": "Seu próximo iPhone começa aqui.",
+    "sub": "Os iPhones mais desejados, com a curadoria e o atendimento da BINI.",
+    "model": "plateau",
+    "color": "#d9dad6",
+    "caption": "iPhone 18 Pro em Prateado"
   },
   "spotlight": "iphone-18-pro-max",
   "why": [
-    { "icon": "chat", "title": "Atendimento direto", "text": "Fale com a equipe pelo WhatsApp antes, durante e depois da compra." },
-    { "icon": "battery", "title": "Seminovos transparentes", "text": "Condição, armazenamento e saúde da bateria informados em cada aparelho." },
-    { "icon": "card", "title": "Pix e cartão", "text": "Pagamento no checkout seguro, com parcelamento quando disponível." },
-    { "icon": "shield", "title": "Compra protegida", "text": "Site com SSL e dados tratados conforme a LGPD." }
+    {
+      "icon": "chat",
+      "title": "Atendimento de verdade",
+      "text": "Fale com a equipe pelo WhatsApp antes, durante e depois da compra."
+    },
+    {
+      "icon": "battery",
+      "title": "Seminovos com ficha completa",
+      "text": "Condição, armazenamento e saúde da bateria informados em cada aparelho."
+    },
+    {
+      "icon": "card",
+      "title": "Pagamento seguro",
+      "text": "Pix e cartão no checkout, conforme os meios ativos na loja."
+    },
+    {
+      "icon": "shield",
+      "title": "Seus dados protegidos",
+      "text": "Site com SSL e dados tratados conforme a LGPD."
+    },
+    {
+      "icon": "truck",
+      "title": "Compre do seu jeito",
+      "text": "Finalize pelo site ou pelo WhatsApp, com a equipe confirmando cada detalhe."
+    }
   ]
 }

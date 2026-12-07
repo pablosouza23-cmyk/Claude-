@@ -2,30 +2,30 @@
  "categories": [
   {
    "slug": "iphones",
-   "name": "iPhones"
+   "name": "iPhone"
   },
   {
    "slug": "iphones-novos",
-   "name": "iPhones novos",
+   "name": "iPhone novo",
    "parent": "iphones"
   },
   {
    "slug": "iphones-seminovos",
-   "name": "iPhones seminovos",
+   "name": "iPhone seminovo",
    "parent": "iphones"
   },
   {
    "slug": "iphones-usados",
-   "name": "iPhones usados",
+   "name": "iPhone usado",
    "parent": "iphones"
   },
   {
    "slug": "macbook",
-   "name": "MacBooks"
+   "name": "MacBook"
   },
   {
    "slug": "ipad",
-   "name": "iPads"
+   "name": "iPad"
   },
   {
    "slug": "apple-watch",

@@ -1,4 +1,4 @@
-# BINII PHONES — site (Netlify) + loja (WordPress/WooCommerce)
+# BINI iPHONES — site (Netlify) + loja (WordPress/WooCommerce)
 
 ## Como as peças se conectam
 
@@ -49,7 +49,7 @@ Teste: abra `SEU-WORDPRESS/wp-json/binii/v1/catalog` no navegador. Deve aparecer
 |---|---|
 | Cadastrar produto, fotos, preço, estoque | Produtos > Adicionar novo |
 | Preço por capacidade/cor | Produto > Dados do produto > Variações |
-| Condição, saúde da bateria, garantia, parcelas, especificações | Produto > aba **BiniiPhones** |
+| Condição, saúde da bateria, garantia, parcelas, especificações | Produto > aba **BINI iPhones** |
 | Promoção | Preço promocional (gera a etiqueta "-X%" e entra em "Ofertas") |
 | Seminovo | Duplicar produto > condição **Seminovo** > categoria **iPhones seminovos** > fotos reais |
 | Pedidos, clientes, cupons | WooCommerce > Pedidos / Clientes / Marketing > Cupons |

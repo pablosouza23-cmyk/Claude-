@@ -378,11 +378,11 @@
     g.arcTo(ix, iy+ih, ix, iy, ih/2); g.arcTo(ix, iy, ix+iw, iy, ih/2); g.fill();
     g.fillStyle = 'rgba(255,255,255,0.92)'; g.textAlign = 'center';
     g.font = '500 30px "DM Sans", system-ui, sans-serif';
-    g.fillText(opts.date || 'sábado, 28 de novembro', c.width/2, 200);
+    if (opts.date) g.fillText(opts.date, c.width/2, 200);
     g.font = '700 150px "DM Sans", system-ui, sans-serif';
     g.fillText(opts.time || '9:41', c.width/2, 345);
     g.font = '600 24px "DM Sans", system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.55)';
-    g.fillText(opts.brand || 'BINII PHONES', c.width/2, c.height - 70);
+    g.fillText(opts.brand || 'BINI iPHONES', c.width/2, c.height - 70);
     g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(c.width/2 - 70, c.height - 30, 140, 7);
     return c;
   }

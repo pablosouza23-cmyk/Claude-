@@ -18,6 +18,8 @@ import { Net } from './net/net.js';
 import { createBrowserCloud } from './cloud/cloud.js';
 import { preloadVehicleAssets } from './car/assetCar.js';
 import { CarModel } from './car/carModel.js';
+import { TouchControls, isTouchDevice } from './ui/touch.js';
+import { Founder } from './game/founder.js';
 
 const SETTINGS_KEY = 'streetLegends.settings.v1';
 export const DEFAULT_SETTINGS = {
@@ -40,7 +42,10 @@ class App {
   }
   loadSettings() {
     try { const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'); if (s) return { ...DEFAULT_SETTINGS, ...s, assists: { ...DEFAULT_SETTINGS.assists, ...(s.assists || {}) }, volume: { ...DEFAULT_SETTINGS.volume, ...(s.volume || {}) } }; } catch (e) { /* ignore */ }
-    return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+    const d = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+    // phones and tablets: lighter defaults (the player can raise them in Settings)
+    if (isTouchDevice()) Object.assign(d, { quality: 'medium', shadows: false, motionBlur: false, traffic: 6 });
+    return d;
   }
   saveSettings() {
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); } catch (e) { /* ignore */ }
@@ -83,6 +88,13 @@ class App {
     this.ui = new UI(this);
     // accounts / cloud saves (only active when the build has Supabase configured)
     this.cloud = await step(92, 'Connecting account…', () => createBrowserCloud(this));
+    this.founder = new Founder(this);
+    this.touch = isTouchDevice() ? new TouchControls(this) : null;
+    if (this.touch) {
+      document.body.classList.add('touchdev');
+      // phones: every tap re-enters full screen (like F11) until the player leaves the game
+      addEventListener('pointerup', () => { if (this.state !== 'loading' && !this.noAutoFs) this.enterFullscreen(); }, { passive: true });
+    }
     this.applySettings();
     addEventListener('resize', () => this.resize()); this.resize();
     this.career.on((type, data) => this.onCareer(type, data));
@@ -92,7 +104,26 @@ class App {
     this.last = performance.now();
     window.__app = this; // exposed for automated tests
     r.setAnimationLoop(t => this.frame(t));
-    this.cloud.init().catch(e => console.warn('cloud init', e));
+    this.cloud.init().catch(e => console.warn('cloud init', e)).finally(() => this.founder.refresh().then(() => this.ui.onCloudChange()));
+  }
+
+  // ---------- full screen (phones: hides the browser bars, locks landscape) ----------
+  enterFullscreen() {
+    const d = document, de = d.documentElement;
+    if (d.fullscreenElement || d.webkitFullscreenElement) return;
+    const req = de.requestFullscreen || de.webkitRequestFullscreen;
+    if (!req) return;
+    try {
+      const p = req.call(de, { navigationUI: 'hide' });
+      if (p && p.then) p.then(() => this.lockLandscape()).catch(() => {});
+      else this.lockLandscape();
+    } catch (e) { /* not allowed here */ }
+  }
+  lockLandscape() { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch (e) { /* ignore */ } }
+  toggleFullscreen() {
+    const d = document;
+    if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); this.noAutoFs = true; }
+    else { this.noAutoFs = false; this.enterFullscreen(); }
   }
 
   applySettings() {
@@ -137,6 +168,8 @@ class App {
     if (!this.envInit) { this.env.setTime(this.settings.timeOfDay); this.env.setWeather(this.settings.weather === 'dynamic' ? 'clear' : this.settings.weather, true); this.envInit = true; }
     this.state = 'drive'; this.paused = false;
     this.hud.show(true); this.ui.hideAll();
+    if (this.touch) this.touch.show(true);
+    document.body.classList.add('driving');
     this.post.setCamera(this.camera);
   }
   openGarage(tab) {
@@ -144,17 +177,18 @@ class App {
     if (this.session) { this.session.endRace(true); if (!this.testDrive && this.session.player) { this.career.s.garage[this.career.s.current].damage = this.session.player.veh.damage.body; this.career.save(); this.career.reportDrive(); } }
     this.testDrive = false;
     this.state = 'garage'; this.paused = false;
-    this.hud.show(false); this.audio.stopAll(); if (this.session) { this.session.player && (this.session.player.voice = null); }
+    this.hud.show(false); if (this.touch) this.touch.show(false); document.body.classList.remove('driving'); this.audio.stopAll(); if (this.session) { this.session.player && (this.session.player.voice = null); }
     this.garage.show(tab);
   }
   toMenu() {
     if (this.session) { this.session.dispose(); this.session = null; }
-    this.audio.stopAll(); this.garage.hide(); this.hud.show(false);
+    this.audio.stopAll(); this.garage.hide(); this.hud.show(false); if (this.touch) this.touch.show(false); document.body.classList.remove('driving');
     this.state = 'menu'; this.paused = false; this.ui.showMenu();
   }
   pause(on) {
     if (this.state !== 'drive') return;
-    this.paused = on; if (on) { this.ui.showPause(); this.audio.stopAll(); if (this.session.player) this.session.player.voice = null; }
+    this.paused = on; if (this.touch) this.touch.root.classList.toggle('paused', on);
+    if (on) { this.ui.showPause(); this.audio.stopAll(); if (this.session.player) this.session.player.voice = null; }
     else { this.ui.hideAll(); this.session.player.voice = this.audio.createVoice(this.session.player.veh.spec); if (this.session.race) for (const rc of this.session.race.racers) if (!rc.isPlayer) rc.veh.voice = this.audio.createVoice(rc.veh.spec, { spatial: true }); }
   }
 
@@ -189,6 +223,7 @@ class App {
     if (input.take('hood')) { const m = s.player.model; m.hoodTarget = m.hoodTarget ? 0 : 1; }
     if (!this.paused) s.update(dt);
     const pv = s.player.veh;
+    if (this.touch) this.touch.update({ autoGear: pv.assists.autoGear, prompt: !this.hud.prompt.classList.contains('hidden') });
     this.rig.update(this.paused ? 0 : dt, pv, s.player.model, { world: this.world });
     this.env.update(this.paused ? 0 : dt, pv.pos, this.camera.position, pv.vel);
     this.worldView.setNight(this.env.night); this.worldView.setWet(this.env.wet);

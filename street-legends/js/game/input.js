@@ -1,4 +1,4 @@
-// Keyboard + gamepad input with smoothing, speed-sensitive steering and rebindable keys.
+// Keyboard + gamepad + touch input with smoothing, speed-sensitive steering and rebindable keys.
 export const DEFAULT_KEYS = {
   throttle: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   handbrake: ['Space'], nitro: ['ShiftLeft', 'ShiftRight'], shiftUp: ['KeyE'], shiftDown: ['KeyQ'], clutch: ['KeyX'],
@@ -13,6 +13,7 @@ export class Input {
     this.steer = 0; this.throttle = 0; this.brake = 0; this.enabled = true; this.typing = false;
     this.settings = { steerSens: 1, steerSpeed: 1, deadzone: 0.12 };
     this.gpIndex = null; this.gpPrev = {};
+    this.touchSteer = null; // analog steering from the on-screen pad (-1..1), null when not touched
     addEventListener('keydown', e => {
       if (this.typing) return;
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -58,7 +59,9 @@ export class Input {
     const speed = Math.abs(v.speedKmh);
     const kbSteer = (this.held('right') ? 1 : 0) - (this.held('left') ? 1 : 0);
     let target, rate;
-    if (gp && Math.abs(gp.steer) > 0.01) { target = gp.steer * (1 / (1 + speed / 170)); rate = 8; }
+    const ts = this.touchSteer;
+    if (ts !== null && ts !== undefined) { target = ts * (1 / (1 + speed / 150)); rate = 7; }
+    else if (gp && Math.abs(gp.steer) > 0.01) { target = gp.steer * (1 / (1 + speed / 170)); rate = 8; }
     else {
       // keyboard: less lock at speed, faster centring
       const maxLock = 1 / (1 + speed / (95 * this.settings.steerSens));
@@ -66,7 +69,7 @@ export class Input {
       rate = (kbSteer === 0 ? 5 : 2.6) * this.settings.steerSpeed * (Math.sign(target) !== Math.sign(this.steer) ? 1.6 : 1);
     }
     // counter-steer helper: when sliding, keyboard steering is allowed full lock in the slide direction
-    if (!gp && v.assists.steerAssist && Math.abs(v.slipDeg) > 8 && kbSteer !== 0 && Math.sign(kbSteer) === Math.sign(v.slipDeg) * -1) target = kbSteer;
+    if (!gp && ts == null && v.assists.steerAssist && Math.abs(v.slipDeg) > 8 && kbSteer !== 0 && Math.sign(kbSteer) === Math.sign(v.slipDeg) * -1) target = kbSteer;
     this.steer += Math.max(-rate * dt, Math.min(rate * dt, target - this.steer));
     const kT = this.held('throttle') ? 1 : 0, kB = this.held('brake') ? 1 : 0;
     const tT = gp ? Math.max(kT, gp.throttle) : kT, tB = gp ? Math.max(kB, gp.brake) : kB;

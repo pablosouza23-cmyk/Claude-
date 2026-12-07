@@ -109,3 +109,21 @@ server/server.js          multiplayer server
 - **Aurora GT Concept model**: "Car Concept" by Eric Chadwick, owned by Darmstadt Graphics Group GmbH (2024), based on a public-domain (CC0) model by Unity Fan. Licensed **CC BY 4.0**. The Khronos and 3D Commerce logos (trademarks, not covered by the licence) were removed and replaced with our own artwork. Details are in `models/cars/aurora/LICENSE.txt`.
 - The Google "G" in the sign-in button follows Google's sign-in branding guidelines.
 - Everything else in this folder was written for this project. Car, brand and place names are fictional.
+
+## Phones and tablets
+
+The game detects touch screens and shows on-screen controls: an analog steering pad
+(left thumb), GAS / BRAKE pedals with N₂O and DRIFT (handbrake) above them (right thumb),
+and a top row for pause, camera, reset, map, look-back, lights, horn and full screen.
+The HUD shrinks to fit a landscape phone. Any tap enters full screen and locks landscape
+(Android Chrome); on iPhone use *Share → Add to Home Screen* (`manifest.webmanifest`,
+`display: fullscreen`). Phones start with lighter graphics (Settings can raise them).
+Test: `node tests/mobile.e2e.mjs` (emulated Pixel 7, fake backend).
+
+## Founder reward
+
+The very first player to press **PLAY** gets a fully tuned Aurelion Vortex Hyper
+(every part at max). `supabase/migrations/0004_founder.sql` decides who was first
+(single-row table + lock, so only one claim can ever win) and builds the car's
+configuration on the server. A guest winner keeps a one-time code in the browser; after
+signing in with Google the car is moved into the account (`redeem_founder_code`).

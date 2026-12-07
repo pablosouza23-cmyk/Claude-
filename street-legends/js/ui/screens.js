@@ -22,9 +22,9 @@ export class UI {
     const el = this.mount(h(`<div class="screen menu">
       <div>
         <div class="logo">STREET <span>LEGENDS</span></div><div class="sub">ULTIMATE DRIVING</div>
-        ${(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) ? '<div class="touchnote panel">Driving needs a keyboard or a gamepad. On this touch device you can sign in, manage your account and browse the garage; connect a controller to drive.</div>' : ''}
+        <div id="founder">${this.app.founder ? this.app.founder.bannerHTML() : ''}</div>
         <div class="items">
-          <button class="btn" data-a="drive">▶ Free Roam</button>
+          <button class="btn primary" data-a="drive">▶ PLAY · Free Roam</button>
           <button class="btn" data-a="events">🏁 Career Events</button>
           <button class="btn" data-a="garage">🔧 Garage & Tuning</button>
           <button class="btn" data-a="dealer">🚗 Dealership</button>
@@ -41,7 +41,12 @@ export class UI {
       const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
       this.app.audio.init();
       if (this.accountAction(a)) return;
-      if (a === 'drive') this.app.startDrive();
+      if (a === 'drive') {
+        if (this.starting) return; this.starting = true;
+        const btn = e.target.closest('[data-a]'); btn.disabled = true; btn.textContent = '▶ Starting…';
+        const f = this.app.founder ? this.app.founder.claimOnPlay().catch(() => null) : Promise.resolve();
+        f.finally(() => { this.starting = false; if (this.app.state === 'menu') this.app.startDrive(); });
+      }
       else if (a === 'events') this.showEvents();
       else if (a === 'garage') this.app.openGarage();
       else if (a === 'dealer') this.app.openGarage('dealer');
@@ -102,7 +107,7 @@ export class UI {
         ${cl && cl.configured ? `<div>${this.googleButton('Sign in with Google to save online')}</div>` : '<div class="mut">Online accounts are not configured for this build.</div>'}</div>`;
     }
     const p = cl.profile, tx = this.app.career.transactions || [];
-    const kind = { start: 'Starting cash', buy_car: 'Bought car', sell_car: 'Sold car', upgrade: 'Workshop', repair: 'Repair', service: 'Fuel station', event_reward: 'Event reward', championship: 'Championship', achievement: 'Achievement', daily: 'Daily challenge', level_up: 'Level up', online_race: 'Online race', activity_xp: 'Driving XP' };
+    const kind = { start: 'Starting cash', buy_car: 'Bought car', sell_car: 'Sold car', upgrade: 'Workshop', repair: 'Repair', service: 'Fuel station', event_reward: 'Event reward', championship: 'Championship', achievement: 'Achievement', daily: 'Daily challenge', level_up: 'Level up', founder: 'Founder reward', online_race: 'Online race', activity_xp: 'Driving XP' };
     const rows = tx.slice(0, 12).map(t => {
       const what = (kind[t.kind] || t.kind) + (t.detail && t.detail.car ? ' · ' + ((carById(t.detail.car) || {}).name || t.detail.car) : '') + (t.detail && t.detail.event ? ' · ' + ((eventById(t.detail.event) || {}).name || '') : '');
       const amt = Number(t.amount);
@@ -124,6 +129,7 @@ export class UI {
   onCloudChange() {
     if (!this.cur) return;
     const chip = this.cur.querySelector('#acct'); if (chip) chip.innerHTML = this.accountChip();
+    const fb = this.cur.querySelector('#founder'); if (fb && this.app.founder) fb.innerHTML = this.app.founder.bannerHTML();
     const box = this.cur.querySelector('#acctsection'); if (box && !box.contains(document.activeElement)) box.innerHTML = this.accountHTML();
   }
 

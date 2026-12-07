@@ -233,6 +233,36 @@ try {
   ok(res.filter(x => x.status === 'fulfilled').length === 1 && cash0 - cash1 === P.NITRO[3].price, 'three devices installing the same part at once: charged exactly once');
   const ledger = await sql('select sum(amount)::bigint as s from public.transactions where player_id = $1', [A]);
   ok(+ledger[0].s === cash1, 'ledger sums to the balance');
+
+  // ---- founder reward: first player to press Play gets a fully tuned hypercar ----
+  const D1 = uuid(), D2 = uuid();
+  ok((await rpc(null, 'founder_status')).claimed === false, 'founder reward starts unclaimed');
+  const g1 = await rpc(null, 'claim_founder_reward', [D1]);
+  const fc = g1.config;
+  ok(g1.ok && g1.car === 'hyper' && /^[0-9a-f]{36}$/.test(g1.code), 'first (guest) claim wins and gets a one-time code');
+  ok(Object.values(fc.parts).every(v => v === 3) && fc.nitro === 3 && fc.tyres === 'slick' && fc.susp.level === 3 && fc.trans.level === 3 && fc.trans.clutch === 3 && fc.brakes.level === 2 && fc.weight === 3 && fc.visual.widebody && fc.boost === 1.4 && fc.engine === 'V12_65', 'founder car is fully tuned (every part at max)');
+  const fs1 = P.computeSpec('hyper', P.normaliseConfig(carById('hyper'), fc)), fs0 = P.computeSpec('hyper', P.defaultConfig(carById('hyper')));
+  ok(fs1.engine.peakTq > fs0.engine.peakTq * 1.5 && fs1.mass < fs0.mass, `founder car physics: ${Math.round(fs0.engine.peakTq)} -> ${Math.round(fs1.engine.peakTq)} Nm, ${Math.round(fs0.mass)} -> ${Math.round(fs1.mass)} kg`);
+  ok((await rpc(null, 'claim_founder_reward', [D2])).reason === 'already_claimed', 'second guest is too late');
+  ok((await rpc(A, 'claim_founder_reward', [uuid()])).reason === 'already_claimed', 'signed-in player after the winner is too late');
+  const g1b = await rpc(null, 'claim_founder_reward', [D1]);
+  ok(g1b.ok && g1b.again && g1b.code && g1b.code !== g1.code, 'winning device asking again gets a fresh code');
+  ok(/bad_code/.test(await fail(() => rpc(B, 'redeem_founder_code', [g1.code]))), 'replaced code no longer works');
+  ok(/permission denied/.test(await fail(() => rpc(null, 'redeem_founder_code', [g1b.code]))), 'redeeming needs an account');
+  ok(/permission denied/.test(await fail(() => as(null, 'select * from public.founder_reward'))), 'founder table is not readable');
+  const cashB = (await rpc(B, 'get_state')).economy.cash;
+  const rB = await rpc(B, 'redeem_founder_code', [g1b.code]);
+  const hyB = rB.garage.find(g => g.car_id === 'hyper');
+  ok(hyB && Object.values(hyB.config.parts).every(v => v === 3) && rB.progress.current_car === 'hyper' && Number(rB.economy.cash) === Number(cashB), 'guest winner signs in: car moves into the account, cash unchanged');
+  ok((await rpc(B, 'founder_status')).mine === true && (await rpc(A, 'founder_status')).mine === false, 'status shows who owns it (only to the owner)');
+  ok(/already_claimed/.test(await fail(() => rpc(A, 'redeem_founder_code', [g1b.code]))), 'code cannot be redeemed twice');
+  // race: many players press Play at the same moment
+  await sql('delete from public.founder_reward');
+  const racers = [A, null, null, null, null];
+  const rr = await Promise.all(racers.map(u => rpc(u, 'claim_founder_reward', [uuid()])));
+  ok(rr.filter(r => r.ok).length === 1 && rr.filter(r => r.reason === 'already_claimed').length === 4, 'five players at the same instant: exactly one winner');
+  const ledgerB = await sql('select sum(amount)::bigint as s from public.transactions where player_id = $1', [B]);
+  ok(+ledgerB[0].s === Number((await rpc(B, 'get_state')).economy.cash), 'ledger still sums to the balance after the reward');
 } catch (e) {
   console.log('FAIL exception:', e.message); fails++;
 } finally {

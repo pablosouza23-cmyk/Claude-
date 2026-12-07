@@ -88,6 +88,7 @@ export class Cloud {
       this.status = 'online'; this.lastSync = Date.now(); this.error = '';
       this.toast(`Signed in as ${st.player.username}`, 'gold');
       this.startLoops(); this.pump();
+      if (this.o.onSignedIn) Promise.resolve().then(() => this.o.onSignedIn(this)).catch(() => {});
     } catch (e) {
       // offline at start-up: use the cached copy of this account if there is one
       this.career.useCloud(this, this.user.id, null);
@@ -251,6 +252,7 @@ export async function createBrowserCloud(app) {
     redirectTo: location.origin + location.pathname,
     toast: (t, k) => app.hud && app.hud.toast(t, k),
     onChange: () => app.ui && app.ui.onCloudChange && app.ui.onCloudChange(),
+    onSignedIn: () => app.founder && app.founder.redeemIfNeeded().then(() => app.founder.refresh()).then(() => app.ui && app.ui.onCloudChange()),
   });
   cloud.o.app = app;
   return cloud;

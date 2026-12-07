@@ -216,3 +216,97 @@ canvas.dyno { width: 100%; height: 190px; background: rgba(0,0,0,0.3); border-ra
   .menu .foot { display: none; }
   .wide { width: 98vw; height: 96vh; padding: 14px; }
 }
+
+/* ---------------- founder reward ---------------- */
+.founder { margin-top: 14px; padding: 10px 14px; max-width: 520px; font-size: 13.5px; line-height: 1.45; border-color: rgba(255,212,0,0.55); background: linear-gradient(135deg, rgba(255,212,0,0.16), rgba(8,11,18,0.8)); }
+.founder b { color: var(--gold); }
+.founder-pop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.6); pointer-events: auto; animation: pop .4s; }
+.founder-pop .panel { width: min(560px, 92vw); max-height: 92vh; overflow: auto; padding: 22px 26px; text-align: center; border-color: var(--gold); }
+.founder-pop .crown { font-size: 54px; line-height: 1; }
+.founder-pop h2 { margin: 8px 0 2px; font-size: 30px; font-style: italic; color: var(--gold); letter-spacing: 2px; }
+.founder-pop .pt { margin: 0 0 10px; font-weight: 800; }
+.founder-pop p { font-size: 14px; line-height: 1.5; }
+
+/* ---------------- touch controls ---------------- */
+html, body { touch-action: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+.touch { position: fixed; inset: 0; z-index: 12; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.touch.paused > * { visibility: hidden; }
+.touch .tc-b { pointer-events: auto; touch-action: none; border: 1.5px solid rgba(255,255,255,0.28); background: rgba(10,14,22,0.42); color: #fff; font: 800 13px/1 inherit; letter-spacing: 1px; border-radius: 14px; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+.touch .tc-b.on { background: rgba(255,45,85,0.55); border-color: var(--acc); transform: scale(0.96); }
+.tc-pad { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); width: min(240px, 34vw); height: min(120px, 30vh); border-radius: 60px; border: 1.5px solid rgba(255,255,255,0.25); background: rgba(10,14,22,0.35); pointer-events: auto; touch-action: none; }
+.tc-pad.on { border-color: var(--acc2); }
+.tc-pad span { position: absolute; top: 50%; transform: translateY(-50%); font-size: 22px; color: rgba(255,255,255,0.45); }
+.tc-pad .l { left: 16px; } .tc-pad .r { right: 16px; }
+.tc-knob { position: absolute; left: 50%; top: 50%; width: min(70px, 18vh); height: min(70px, 18vh); border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle at 40% 35%, rgba(255,255,255,0.55), rgba(255,255,255,0.15)); border: 2px solid rgba(255,255,255,0.5); }
+.tc-right { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; gap: 10px; align-items: end; }
+.tc-right .tc-b { width: min(84px, 20vh); height: min(62px, 15vh); }
+.tc-right .tc-gas { width: min(96px, 23vh); height: min(130px, 32vh); grid-column: 2; grid-row: 1 / span 2; background: rgba(61,220,132,0.28); border-color: rgba(61,220,132,0.7); font-size: 15px; }
+.tc-right .tc-brake { grid-column: 1; grid-row: 2; background: rgba(255,82,82,0.25); border-color: rgba(255,82,82,0.7); }
+.tc-right .tc-nitro { position: absolute; right: 0; bottom: calc(min(130px, 32vh) + 10px); width: min(96px, 23vh); background: rgba(0,229,255,0.22); border-color: rgba(0,229,255,0.7); }
+.tc-right .tc-hand { grid-column: 1; grid-row: 1; }
+.tc-gears { position: absolute; right: calc(max(14px, env(safe-area-inset-right)) + min(96px, 23vh) + min(84px, 20vh) + 24px); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
+.tc-gears .tc-b { width: 48px; height: 44px; font-size: 18px; }
+.tc-top { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+.tc-top .tc-b { width: 40px; height: 36px; font-size: 17px; border-radius: 10px; }
+.tc-action { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(14px, env(safe-area-inset-bottom)); width: 120px; height: 46px; background: rgba(255,212,0,0.3) !important; border-color: var(--gold) !important; font-size: 16px !important; }
+
+/* compact HUD on touch devices and short screens (phones in landscape) */
+body.touchdev .hud-gauge, .hud-gauge { width: min(300px, 42vh); height: min(300px, 42vh); }
+body.touchdev .hud-gauge { right: 50%; transform: translateX(50%); bottom: 0; width: min(190px, 36vh); height: min(190px, 36vh); }
+body.touchdev .hud-mini { left: auto; right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); bottom: auto; width: min(130px, 30vh); height: min(130px, 30vh); }
+body.touchdev .hud-dmg, body.touchdev .hud-assist, body.touchdev .hud-chat { display: none; }
+body.touchdev .hud-info { top: max(8px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); }
+body.touchdev .hud-info .cash { font-size: 16px; }
+body.touchdev .hud-info .lvl, body.touchdev .hud-info .loc, body.touchdev .hud-info .clock { font-size: 10.5px; }
+body.touchdev .hud-toasts { top: calc(min(130px, 30vh) + 18px); right: 10px; }
+body.touchdev .toast { font-size: 12px; padding: 6px 10px; }
+body.touchdev .hud-prompt { bottom: auto; top: 22%; font-size: 13px; padding: 6px 14px; }
+body.touchdev .hud-top { top: 50px; }
+body.touchdev .hud-race .rb { padding: 3px 10px; min-width: 64px; }
+body.touchdev .hud-race b { font-size: 17px; }
+body.touchdev .hud-big { font-size: 72px; }
+body.touchdev .hud-drift { top: 70px; }
+body.touchdev .hud-drift .live { font-size: 30px; }
+body.touchdev .hud-lights { top: 50px; }
+body.touchdev .menu .foot { display: none; }
+@media (max-height: 560px) {
+  .hud-mini { width: min(240px, 34vh); height: min(240px, 34vh); }
+  .hud-assist { bottom: min(300px, 44vh); }
+  .hud-dmg { right: calc(min(300px, 42vh) + 18px); }
+  .menu { align-items: flex-start; padding-top: 12px; padding-bottom: 12px; overflow: auto; }
+  .menu .logo { font-size: 34px; letter-spacing: 3px; }
+  .menu .sub { letter-spacing: 8px; font-size: 11px; }
+  .menu .items { display: grid; grid-template-columns: 1fr 1fr; width: min(460px, 56vw); gap: 6px; margin-top: 12px; }
+  .menu .items .btn { padding: 9px 12px; font-size: 12.5px; }
+  .menu .items .btn:hover { padding-left: 12px; }
+  .menu .profile { top: 8px; right: 10px; padding: 10px 12px; min-width: 0; max-width: 40vw; font-size: 12px; }
+  .menu .profile .cash { font-size: 18px; }
+  .founder { font-size: 12px; padding: 7px 10px; margin-top: 8px; max-width: 56vw; }
+  .wide { height: 96vh; padding: 12px 14px; }
+  .title { font-size: 20px; margin-bottom: 8px; }
+  .side { top: 6px; bottom: 6px; right: 6px; width: min(410px, 46vw); padding: 10px 12px; }
+  .garage .side { width: min(430px, 48vw); }
+  .leftbar { top: 6px; left: 6px; width: min(300px, 30vw); padding: 10px; font-size: 12px; }
+  .garage .leftbar h2 { font-size: 16px; }
+  .bottombar, .garage .bottombar { bottom: 6px; padding: 6px 8px; min-width: 0; max-width: 50vw; left: 26vw; transform: none; }
+  .bottombar .btn { padding: 7px 10px; font-size: 11px; }
+  .garage .tach { left: calc(min(300px, 30vw) + 14px); top: 8px; font-size: 14px; }
+  .progress { min-width: 0; width: 80vw; }
+  .results { padding: 14px 18px; max-height: 96vh; overflow: auto; }
+  .results .place { font-size: 40px; }
+}
+/* portrait phone: ask to rotate while driving */
+.rotate { display: none; }
+@media (orientation: portrait) and (max-width: 760px) {
+  body.touchdev.driving .rotate { display: flex; position: fixed; inset: 0; z-index: 70; background: #05070c; color: #fff; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: 800; gap: 10px; padding: 24px; }
+  .rotate .ic { font-size: 64px; animation: rot 1.6s ease-in-out infinite; }
+}
+@keyframes rot { 0%, 20% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+@media (max-height: 560px) {
+  .founder-pop .panel { padding: 12px 18px; }
+  .founder-pop .crown { font-size: 30px; }
+  .founder-pop h2 { font-size: 22px; margin-top: 2px; }
+  .founder-pop p { font-size: 12px; margin: 6px 0; }
+  .founder { max-width: 50vw; }
+  .menu .profile { max-width: 36vw; }
+}
